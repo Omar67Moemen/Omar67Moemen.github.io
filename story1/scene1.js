@@ -12,15 +12,15 @@
 //   // لما اللاعب يدوس على الشاشة أو المسافة:
 //   scene.advance();
 
-import { SCENE1 } from './data.js?v=9';
-import { loadProgress, saveProgress } from './progress.js?v=9';
-import { createDialogue } from './dialogue.js?v=9';
-import { createTriggers } from './triggers.js?v=9';
-import { createTutorial } from './tutorial.js?v=9';
+import { SCENE1 } from './data.js?v=10';
+import { loadProgress, saveProgress } from './progress.js?v=10';
+import { createDialogue } from './dialogue.js?v=10';
+import { createTriggers } from './triggers.js?v=10';
+import { createTutorial } from './tutorial.js?v=10';
 import {
     PALETTE, buildRoom, createBuffer, blit, drawArthur, drawWilliam, drawSalem, drawWindowView,
     drawTVScreen, drawHearts, pixelPanel,
-} from './pixel.js?v=9';
+} from './pixel.js?v=10';
 
 export function createScene1(hooks) {
     const api = hooks || {};
@@ -44,6 +44,9 @@ export function createScene1(hooks) {
         lookRange: raw.lookRange * ART,
         jumpV: raw.jumpV * ART,
         gravity: raw.gravity * ART,
+        accel: raw.accel * ART,
+        decel: raw.decel * ART,
+        dashSpeed: raw.dashSpeed * ART,
         jumpClear: raw.jumpClear * ART,
         hitPush: raw.hitPush * ART,
     });
@@ -62,6 +65,15 @@ export function createScene1(hooks) {
 
     const SPAWN_X = 310;   // آرثر بيبدأ جنب الشباك عشان مدينة 2040 تبان من أول كادر
     const arthur = api.player || { x: Math.round(SPAWN_X * ART), facing: 1, hp: t.hp, hurt: 0, down: false, phase: 0, moving: false, y: 0, vy: 0, air: false, hitT: 0, hitCd: 0 };
+    // الحركة الجديدة: سرعة أفقية، سكواش، اندفاعة، وزحلقة
+    if (arthur.vx == null) arthur.vx = 0;
+    if (arthur.squash == null) arthur.squash = 1;
+    if (arthur.crouch == null) arthur.crouch = 0;
+    if (arthur.dashT == null) arthur.dashT = 0;
+    if (arthur.dashCd == null) arthur.dashCd = 0;
+    if (arthur.skid == null) arthur.skid = 0;
+    if (arthur.tapT == null) arthur.tapT = -9;
+    if (arthur.tapDir == null) arthur.tapDir = 0;
     const william = { x: t.doorX, facing: -1, down: false, gone: true, phase: 0, moving: false };
     const salem = { x: t.doorX, facing: -1, active: false, phase: 0, moving: false };
 
@@ -88,6 +100,8 @@ export function createScene1(hooks) {
     let lastDir = 0;
     let actionWas = false;
     let jumpWas = false;
+    let leftWas = false;
+    let rightWas = false;
     let hitWas = false;
     let nearProp = null;
     let dialogue = null;
@@ -143,6 +157,59 @@ export function createScene1(hooks) {
         if (dir !== 0) who.facing = dir;
         who.moving = dir !== 0;
         who.phase = (who.phase + (dir !== 0 ? Math.abs(sp) * dt / 26 : 0)) % 1;
+    }
+
+    // غبار النطة والاندفاعة
+    const puffs = [];
+    function puff(x, y, vx, vy, life) { puffs.push({ x: x, y: y, vx: vx, vy: vy, t: life, life: life }); }
+    function landPuff() {
+        for (let i = 0; i < 6; i++) {
+            puff(arthur.x + (Math.random() - 0.5) * 18, 0, (Math.random() - 0.5) * 46, -8 - Math.random() * 22, 0.3 + Math.random() * 0.14);
+        }
+    }
+    function dashPuff(d) {
+        for (let i = 0; i < 5; i++) {
+            puff(arthur.x - d * 10, 0, -d * (24 + Math.random() * 46), -4 - Math.random() * 16, 0.24 + Math.random() * 0.1);
+        }
+    }
+    function updatePuffs(dt) {
+        for (let i = puffs.length - 1; i >= 0; i--) {
+            const p = puffs[i];
+            p.t -= dt;
+            if (p.t <= 0) { puffs.splice(i, 1); continue; }
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 70 * dt;
+            p.vx *= 0.88;
+        }
+    }
+
+    // مشي آرثر: تسريع، فرملة، زحلقة لو عكست، ووزن في أول خطوة
+    function moveArthur(dt, dir, maxSpeed) {
+        const sp = maxSpeed * speedBonus();
+        if (dir !== 0 && arthur.vx * dir < 0 && Math.abs(arthur.vx) > sp * 0.45) arthur.skid = 0.2;
+        if (arthur.dashT > 0) {
+            arthur.x += arthur.vx * dt;
+            arthur.moving = true;
+            arthur.phase = (arthur.phase + Math.abs(arthur.vx) * dt / 26) % 1;
+        } else {
+            if (dir !== 0) {
+                arthur.vx += dir * t.accel * dt;
+                if (Math.abs(arthur.vx) > sp) arthur.vx = dir * sp;
+            } else {
+                const f = t.decel * dt;
+                if (Math.abs(arthur.vx) <= f) arthur.vx = 0;
+                else arthur.vx -= (arthur.vx < 0 ? -1 : 1) * f;
+            }
+            arthur.x += arthur.vx * dt;
+            arthur.moving = Math.abs(arthur.vx) > sp * 0.12;
+            arthur.phase = (arthur.phase + Math.abs(arthur.vx) * dt / 26) % 1;
+        }
+        if (arthur.x < 20) { arthur.x = 20; arthur.vx = 0; }
+        if (arthur.x > t.worldWidth - 20) { arthur.x = t.worldWidth - 20; arthur.vx = 0; }
+        if (dir !== 0) arthur.facing = dir;
+        else if (Math.abs(arthur.vx) > 4) arthur.facing = arthur.vx < 0 ? -1 : 1;
+        if (arthur.skid > 0) arthur.skid = Math.max(0, arthur.skid - dt);
     }
 
     function findNear() {
@@ -332,6 +399,12 @@ export function createScene1(hooks) {
         const jumpNow = !!input.jump;
         const jumpEdge = jumpNow && !jumpWas;
         jumpWas = jumpNow;
+        const leftNow = !!input.left;
+        const rightNow = !!input.right;
+        const leftEdge = leftNow && !leftWas;
+        const rightEdge = rightNow && !rightWas;
+        leftWas = leftNow;
+        rightWas = rightNow;
         const hitNow = !!input.attack;
         const hitEdge = hitNow && !hitWas;
         hitWas = hitNow;
@@ -344,6 +417,7 @@ export function createScene1(hooks) {
         if (arthur.hurt > 0) arthur.hurt = Math.max(0, arthur.hurt - dt);
         if (immune > 0) immune = Math.max(0, immune - dt);
         updateDust(dt);
+        updatePuffs(dt);
 
         if (dialogue && dialogue.active) {
             dialogue.update(dt);
@@ -351,16 +425,35 @@ export function createScene1(hooks) {
             return;
         }
 
-        // النط: قفزة قصيرة، والشخصية بتطلع لفوق وترجع
+        // النط: طلعة سريعة، لحظة تعليق فوق، ووقعة أسرع. لو سبت الزرار بدري النطة تقصر
+        if (arthur.squash !== 1) arthur.squash += (1 - arthur.squash) * Math.min(1, dt * 7);
+        if (arthur.crouch > 0) arthur.crouch = Math.max(0, arthur.crouch - dt * 3.2);
         if (arthur.air) {
-            arthur.vy += t.gravity * dt;
+            // لو سبت الزرار بدري، الطلعة بتتقص (بس لسه فيه نطة صغيرة)
+            if (arthur.vy < 0 && !input.jump && arthur.vy < -t.jumpV * 0.6) arthur.vy = -t.jumpV * 0.6;
+            const nearApex = Math.abs(arthur.vy) < t.jumpV * 0.32;
+            let g = t.gravity;
+            if (arthur.vy < 0) g *= 0.85;
+            else g *= 1.45;
+            if (nearApex) g *= 0.42;
+            arthur.vy += g * dt;
             arthur.y += arthur.vy * dt;
-            if (arthur.y >= 0) { arthur.y = 0; arthur.vy = 0; arthur.air = false; }
+            if (arthur.y >= 0) {
+                arthur.y = 0;
+                arthur.vy = 0;
+                arthur.air = false;
+                arthur.crouch = 1;
+                arthur.squash = 0.8;
+                landPuff();
+            }
         }
         const canJump = stage === 'explore' || stage === 'chase' || stage === 'go-out';
         if (jumpEdge && canJump && !arthur.air && !arthur.down) {
             arthur.air = true;
             arthur.vy = -t.jumpV;
+            arthur.squash = 1.22;
+            arthur.crouch = 0;
+            arthur.vx = arthur.vx * 0.85;
             sound('jump');
         }
         if (arthur.hitCd > 0) arthur.hitCd = Math.max(0, arthur.hitCd - dt);
@@ -372,8 +465,7 @@ export function createScene1(hooks) {
             let dir = 0;
             if (input.left) dir -= 1;
             if (input.right) dir += 1;
-            if (dir !== 0) walk(arthur, dt, dir, t.walkSpeed);
-            else arthur.moving = false;
+            moveArthur(dt, dir, t.walkSpeed);
             nearProp = findNear();
             if (actionEdge && nearProp) interact(nearProp);
             hints.update(dt, { input: input, inspected: Object.keys(inspected).length });
@@ -405,7 +497,7 @@ export function createScene1(hooks) {
 
         if (stage === 'go-out') {
             const dir = input.left ? -1 : 1;
-            walk(arthur, dt, dir, t.walkSpeed);
+            moveArthur(dt, dir, t.walkSpeed);
             if (arthur.x >= t.doorX - 90) go('reveal');
         }
 
@@ -434,16 +526,33 @@ export function createScene1(hooks) {
                 showBanner('الفلاش: سالم اتلخبط');
             }
 
+            // اندفاعة: دبل تاتش على نفس اتجاه العجلة
+            if (arthur.dashCd > 0) arthur.dashCd = Math.max(0, arthur.dashCd - dt);
+            if (arthur.dashT > 0) arthur.dashT = Math.max(0, arthur.dashT - dt);
+            if ((leftEdge || rightEdge) && arthur.dashCd <= 0 && !arthur.air) {
+                const d = leftEdge ? -1 : 1;
+                if (arthur.tapDir === d && clock - arthur.tapT < 0.36) {
+                    arthur.dashT = t.dashTime;
+                    arthur.dashCd = t.dashCd;
+                    arthur.vx = d * t.dashSpeed;
+                    arthur.facing = d;
+                    arthur.tapT = -9;
+                    arthur.squash = 0.88;
+                    dashPuff(d);
+                    sound('jump');
+                } else {
+                    arthur.tapDir = d;
+                    arthur.tapT = clock;
+                }
+            }
             let dir = 0;
             if (input.left) dir -= 1;
             if (input.right) dir += 1;
             if (dir !== 0) {
                 if (lastDir !== 0 && dir !== lastDir) turns += 1;
                 lastDir = dir;
-                walk(arthur, dt, dir, t.runSpeed);
-            } else {
-                arthur.moving = false;
             }
+            moveArthur(dt, dir, t.runSpeed);
 
             const speed = t.salemSpeed + Math.max(0, chaseTime - t.chaseMaxSeconds) * t.salemRage;
             const dx = arthur.x - salem.x;
@@ -456,7 +565,7 @@ export function createScene1(hooks) {
             }
             salem.phase = (salem.phase + speed * dt / 26) % 1;
 
-            if (Math.abs(dx) < t.hitRange && immune <= 0 && arthur.y > -t.jumpClear) {
+            if (Math.abs(dx) < t.hitRange && immune <= 0 && arthur.y > -t.jumpClear && arthur.dashT <= 0) {
                 arthur.hp -= 1;
                 arthur.hurt = 0.35;
                 immune = t.hurtCooldown;
@@ -664,6 +773,27 @@ export function createScene1(hooks) {
             if (airH > 0) ctx.globalAlpha = Math.max(0.25, 1 - airH / 90);
             characterShadow(ctx, sx(arthur.x), shAlpha);
             ctx.restore();
+            // غبار النطة والاندفاعة
+            for (let i = 0; i < puffs.length; i++) {
+                const pf = puffs[i];
+                const a = Math.max(0, pf.t / pf.life);
+                const sz = a > 0.6 ? 4 : (a > 0.3 ? 3 : 2);
+                ctx.fillStyle = 'rgba(214, 220, 234, ' + (0.55 * a).toFixed(3) + ')';
+                ctx.fillRect(Math.round(sx(pf.x)) - (sz >> 1), Math.round(floorY + pf.y - 2), sz, sz);
+            }
+            // أثر الاندفاعة
+            if (arthur.dashT > 0) {
+                for (let i = 1; i <= 2; i++) {
+                    ctx.globalAlpha = 0.16 * (1 - (i - 1) / 2);
+                    drawArthur(ctx, sx(arthur.x) - arthur.facing * i * 10, floorY + arthur.y, {
+                        flip: arthur.facing < 0,
+                        phase: arthur.phase,
+                        moving: true,
+                        chips: 0,
+                    });
+                }
+                ctx.globalAlpha = 1;
+            }
             drawArthur(ctx, sx(arthur.x), floorY + arthur.y, {
                 flip: arthur.facing < 0,
                 phase: arthur.phase,
@@ -671,6 +801,8 @@ export function createScene1(hooks) {
                 breathe: Math.floor(clock * 1.4) % 2 === 0,
                 blink: (clock % 4.2) < 0.12,
                 chips: chips,
+                squash: arthur.squash * (1 - 0.16 * arthur.crouch),
+                lean: arthur.skid > 0 ? -arthur.facing * 3 : 0,
             });
             // أثر الضربة
             if (arthur.hitT > 0) {

@@ -371,7 +371,18 @@ function render(ctx, x, floorY, spec, opts) {
     if (o.moving && !o.down) pose.shear = (pose.shear || 0) + 1.2;
     if (o.lean) pose.shear = (pose.shear || 0) + o.lean;
 
-    drawBody(ctx, px, floorY, spec, pose);
+    const sq = o.squash == null ? 1 : o.squash;
+    if (sq !== 1) {
+        // السكواش حوالين الرجلين: بيتخن شوية وبيوطى
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(floorY));
+        ctx.scale(1 + (1 - sq) * 0.55, sq);
+        ctx.translate(-Math.round(x), -Math.round(floorY));
+        drawBody(ctx, px, floorY, spec, pose);
+        ctx.restore();
+    } else {
+        drawBody(ctx, px, floorY, spec, pose);
+    }
     ctx.restore();
 }
 
