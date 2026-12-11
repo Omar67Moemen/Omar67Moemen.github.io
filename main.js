@@ -2,9 +2,9 @@
 // ربط اللعبة بالصفحة: اللوبي، المقاس، قفل الاتجاه، الأزرار، والـ loop.
 // ده ملف كامل. بيتحط جنب مجلد story1، مش جوه كود تاني.
 
-import { createScene1 } from './story1/scene1.js';
-import { setSlot } from './story1/progress.js';
-import { createLobby } from './story1/lobby.js';
+import { createScene1 } from './story1/scene1.js?v=7';
+import { setSlot } from './story1/progress.js?v=7';
+import { createLobby } from './story1/lobby.js?v=7';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');

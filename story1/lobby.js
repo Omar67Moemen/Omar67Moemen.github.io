@@ -1,7 +1,7 @@
 // story1/lobby.js
 // اللوبي: العب، 4 خانات حفظ، والإعدادات. بيشتغل فوق الكانفس بالـDOM.
 
-import { readSlot, clearSlot, clearAll, SLOT_COUNT, setSlot, currentSlot } from './progress.js';
+import { readSlot, clearSlot, clearAll, SLOT_COUNT, setSlot, currentSlot } from './progress.js?v=7';
 
 const SETTINGS_KEY = 'rebooted.settings.v1';
 
