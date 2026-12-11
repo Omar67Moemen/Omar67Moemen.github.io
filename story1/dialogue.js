@@ -5,7 +5,7 @@
 import { pixelPanel } from './pixel.js';
 
 const DEFAULTS = {
-    speed: 42,       // حرف في الثانية
+    speed: 55,       // حرف في الثانية
     fontSize: 17,
     lineHeight: 28,
     padding: 16,
@@ -92,48 +92,62 @@ export function createDialogue(options) {
             if (!this.active) return;
             const line = lines[index];
             const text = String(line.text);
-            const boxW = Math.min(view.width - 24, 720);
-            const boxX = (view.width - boxW) / 2;
-            const boxH = Math.max(84, Math.min(112, view.height * 0.26));
-            const boxY = view.height - boxH - 16;
+            const name = (settings.names && settings.names[line.who]) || '';
+            const pad = settings.padding;
+
+            // مقاس الخط حسب الشاشة، وبعده نقيس السطور ونكبّر الصندوق على قدها
+            const size = Math.round(Math.max(15, Math.min(21, view.height * 0.034)));
+            const lineH = size + 11;
+            const boxW = Math.min(view.width - 20, 760);
 
             ctx.save();
             ctx.direction = 'rtl';
             ctx.textAlign = 'right';
             ctx.textBaseline = 'top';
+            ctx.font = '500 ' + size + 'px system-ui, sans-serif';
+
+            const full = text.length;
+            const typed = text.slice(0, Math.floor(shown));
+            const rows = wrapText(ctx, typed, boxW - pad * 2);
+            const done = shown >= full;
+            const showHint = done && settings.autoNext <= 0;
+            const hintH = showHint ? 18 : 0;
+            const boxH = pad + rows.length * lineH + hintH + pad - 4;
+            const boxX = (view.width - boxW) / 2;
+            const boxY = view.height - boxH - 88;   // فوق صف الأزرار
 
             pixelPanel(ctx, boxX, boxY, boxW, boxH, {
-                fill: 'rgba(14, 11, 22, 0.92)',
-                edge: 'rgba(240, 196, 106, 0.8)',
+                fill: 'rgba(14, 11, 22, 0.94)',
+                edge: 'rgba(240, 196, 106, 0.85)',
             });
-            // خط داخلي رفيع يدي إحساس إطار البيكسل
-            ctx.fillStyle = 'rgba(240, 196, 106, 0.18)';
+            ctx.fillStyle = 'rgba(240, 196, 106, 0.16)';
             ctx.fillRect(boxX + 4, boxY + 4, boxW - 8, 1);
 
-            const name = (settings.names && settings.names[line.who]) || '';
             if (name) {
-                ctx.font = '700 14px system-ui, sans-serif';
-                const nameW = ctx.measureText(name).width + 20;
-                pixelPanel(ctx, boxX + boxW - nameW - 8, boxY - 12, nameW, 22, {
-                    fill: 'rgba(240, 196, 106, 0.95)',
+                ctx.font = '700 ' + Math.round(size * 0.78) + 'px system-ui, sans-serif';
+                const nameW = ctx.measureText(name).width + 22;
+                const plateY = boxY - Math.round(size * 1.05);
+                pixelPanel(ctx, boxX + boxW - nameW - 8, plateY, nameW, Math.round(size * 1.15), {
+                    fill: 'rgba(240, 196, 106, 0.97)',
                     edge: 'rgba(60, 40, 20, 0.9)',
                 });
                 ctx.fillStyle = '#1a1220';
-                ctx.fillText(name, boxX + boxW - settings.padding + 2, boxY - 6);
+                ctx.textAlign = 'center';
+                ctx.fillText(name, boxX + boxW - 8 - nameW / 2, plateY + Math.round(size * 0.22));
+                ctx.textAlign = 'right';
             }
 
             ctx.fillStyle = '#f6f1e7';
-            ctx.font = '500 ' + settings.fontSize + 'px system-ui, sans-serif';
-            const rows = wrapText(ctx, text.slice(0, Math.floor(shown)), boxW - settings.padding * 2);
+            ctx.font = '500 ' + size + 'px system-ui, sans-serif';
             for (let i = 0; i < rows.length; i++) {
-                ctx.fillText(rows[i], boxX + boxW - settings.padding, boxY + 20 + i * settings.lineHeight);
+                ctx.fillText(rows[i], boxX + boxW - pad, boxY + pad - 2 + i * lineH);
             }
 
-            if (shown >= text.length && settings.autoNext <= 0) {
+            if (showHint) {
                 const a = 0.35 + 0.35 * Math.sin(blink * 4);
                 ctx.fillStyle = 'rgba(246, 241, 231, ' + a.toFixed(2) + ')';
-                ctx.font = '12px system-ui, sans-serif';
-                ctx.fillText('دوس تكمل', boxX + boxW - settings.padding, boxY + boxH - 24);
+                ctx.font = '13px system-ui, sans-serif';
+                ctx.fillText('دوس تكمل', boxX + boxW - pad, boxY + boxH - 20);
             }
             ctx.restore();
         },
