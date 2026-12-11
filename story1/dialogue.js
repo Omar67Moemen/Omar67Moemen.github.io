@@ -2,7 +2,7 @@
 // رانر حوار صغير: بيكتب السطر حرف حرف، واللاعب بيدوس عشان يكمّل.
 // مفيش فيه أي كلام عن القصة، بياخد السطور من بره (شوف data.js).
 
-import { pixelPanel } from './pixel.js?v=7';
+import { pixelPanel } from './pixel.js?v=9';
 
 const DEFAULTS = {
     speed: 55,       // حرف في الثانية
@@ -99,7 +99,7 @@ export function createDialogue(options) {
             const size = Math.round(Math.max(15, Math.min(21, view.height * 0.034)));
             const lineH = size + 11;
             // نضيّق الصندوق عن الأزرار اللي في الأركان عشان الكلام ما ييجيش تحتها
-            const boxW = Math.max(300, Math.min(view.width - 220, 760));
+            const boxW = Math.max(300, Math.min(view.width - 320, 760));
 
             ctx.save();
             ctx.direction = 'rtl';

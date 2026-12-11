@@ -1,18 +1,18 @@
 // main.js
-// ربط اللعبة بالصفحة: اللوبي، المقاس، قفل الاتجاه، الأزرار، والـ loop.
+// ربط اللعبة بالصفحة: اللوبي، المقاس، قفل الاتجاه، عجلة الحركة، النط والضرب، الوقفة، والـ loop.
 // ده ملف كامل. بيتحط جنب مجلد story1، مش جوه كود تاني.
 
-import { createScene1 } from './story1/scene1.js?v=7';
-import { setSlot } from './story1/progress.js?v=7';
-import { createLobby } from './story1/lobby.js?v=7';
+import { createScene1 } from './story1/scene1.js?v=9';
+import { setSlot } from './story1/progress.js?v=9';
+import { createLobby } from './story1/lobby.js?v=9';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 let view = { width: 1, height: 1 };
 
-// 1) المقاس: البكسل بيتحسب مرة واحدة، والرسم بيتحسب على قد الشاشة
+// 1) المقاس
 function fit() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.6);   // سقف 1.6 عشان الأداء على الموبايل
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.6);
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
     canvas.width = Math.round(w * dpr);
@@ -23,11 +23,10 @@ function fit() {
 }
 window.addEventListener('resize', fit);
 window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
-// لو العنصر اتغيّر حجمه من غير resize (تغيير تخطيط أو دوران)
 if (window.ResizeObserver) new ResizeObserver(fit).observe(canvas);
 fit();
 
-// 2) قفل الاتجاه بالعرض. لازم fullscreen على أندرويد، و iOS مش بيدعم القفل
+// 2) قفل الاتجاه بالعرض
 function goLandscape() {
     const orientation = screen.orientation;
     if (!orientation || !orientation.lock) return;
@@ -35,26 +34,65 @@ function goLandscape() {
     const request = root.requestFullscreen ? root.requestFullscreen() : Promise.resolve();
     request.then(function () {
         return orientation.lock('landscape');
-    }).catch(function () {
-        // مفيش قفل: اللعبة بتشتغل بأي اتجاه، بس الأفضل بالعرض
-    });
+    }).catch(function () {});
 }
 
-// 3) الأزرار اللي على الشاشة
-const input = { left: false, right: false, action: false, attack: false };
+// 3) المدخلات
+const input = { left: false, right: false, action: false, attack: false, jump: false };
 
-// advanceScene بتتنادى من أي دوسة: على الشاشة أو على زرار ✋
+let scene = null;
+let paused = false;
+
 function advanceScene() {
     if (scene && scene.advance) scene.advance();
 }
 
-function hold(id, key) {
+// ---------- العجلة: بتلف بالصبع وتحرّك آرثر ----------
+const wheel = document.getElementById('wheel');
+const knob = wheel ? wheel.querySelector('.knob') : null;
+let wheelId = null;
+
+function wheelMove(e) {
+    if (wheelId === null || e.pointerId !== wheelId) return;
+    const r = wheel.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dead = r.width * 0.13;
+    input.left = dx < -dead;
+    input.right = dx > dead;
+    const max = r.width * 0.30;
+    const shift = Math.max(-max, Math.min(max, dx));
+    if (knob) knob.style.transform = 'translateX(' + shift.toFixed(1) + 'px)';
+}
+
+function wheelUp(e) {
+    if (wheelId === null || (e && e.pointerId !== wheelId)) return;
+    wheelId = null;
+    input.left = false;
+    input.right = false;
+    if (knob) knob.style.transform = 'translateX(0)';
+}
+
+if (wheel) {
+    wheel.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        wheelId = e.pointerId;
+        wheel.setPointerCapture && wheel.setPointerCapture(e.pointerId);
+        wheelMove(e);
+    });
+    wheel.addEventListener('pointermove', function (e) { e.preventDefault(); wheelMove(e); });
+    wheel.addEventListener('pointerup', wheelUp);
+    wheel.addEventListener('pointercancel', wheelUp);
+    wheel.addEventListener('pointerleave', wheelUp);
+}
+
+// ---------- نط وضرب ----------
+function holdBtn(id, key) {
     const el = document.getElementById(id);
     if (!el) return;
     const on = function (e) {
         e.preventDefault();
         input[key] = true;
-        if (key === 'action') advanceScene();
+        if (key === 'attack') advanceScene;
     };
     const off = function (e) { e.preventDefault(); input[key] = false; };
     el.addEventListener('pointerdown', on);
@@ -62,42 +100,51 @@ function hold(id, key) {
     el.addEventListener('pointercancel', off);
     el.addEventListener('pointerleave', off);
 }
-hold('btn-left', 'left');
-hold('btn-right', 'right');
-hold('btn-action', 'action');
+holdBtn('btn-jump', 'jump');
+holdBtn('btn-hit', 'attack');
 
-// 4) الكيبورد للكمبيوتر
+// ---------- الكيبورد ----------
 window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { backToLobby(); return; }
-    if (!scene) return;
+    if (e.key === 'Escape') { togglePause(); return; }
+    if (!scene || paused) return;
     if (e.key === 'ArrowLeft' || e.key === 'a') input.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd') input.right = true;
     if (e.key === ' ' || e.key === 'Enter') { input.action = true; scene.advance(); }
+    if (e.key === 'ArrowUp' || e.key === 'w') input.jump = true;
+    if (e.key === 'f' || e.key === 'Shift') input.attack = true;
 });
 window.addEventListener('keyup', function (e) {
     if (e.key === 'ArrowLeft' || e.key === 'a') input.left = false;
     if (e.key === 'ArrowRight' || e.key === 'd') input.right = false;
     if (e.key === ' ' || e.key === 'Enter') input.action = false;
+    if (e.key === 'ArrowUp' || e.key === 'w') input.jump = false;
+    if (e.key === 'f' || e.key === 'Shift') input.attack = false;
 });
 
-// 5) الأصوات: اربطوا أصواتكم هنا
+// 4) الأصوات
 function playSound(name) {
-    // 'knock' خبط الباب، 'rustle' رستلة، 'hit' ضربة، 'look' بصة، 'rescue' آخر المشهد
+    // 'knock' خبط الباب، 'rustle' رستلة، 'hit' ضربة، 'look' بصة، 'jump' نطة، 'rescue' آخر المشهد
 }
 
-// 6) المشهد والـ loop
-let scene = null;
-
-function startGame(slot) {
-    setSlot(slot);
+// 5) اللعب
+function resetInput() {
     input.left = false;
     input.right = false;
     input.action = false;
+    input.attack = false;
+    input.jump = false;
+    if (knob) knob.style.transform = 'translateX(0)';
+}
+
+function startGame(slot) {
+    setSlot(slot);
+    resetInput();
+    paused = false;
+    pauseEl.classList.add('hidden');
     scene = createScene1({
         input: input,
         sound: playSound,
-        onEnd: function (next) {
-            // المشهد الأول خلص: نرجع للوبي والتقدم محفوظ
+        onEnd: function () {
             backToLobby();
         },
     });
@@ -107,28 +154,52 @@ function startGame(slot) {
 
 function backToLobby() {
     scene = null;
-    input.left = false;
-    input.right = false;
-    input.action = false;
+    paused = false;
+    resetInput();
+    pauseEl.classList.add('hidden');
     lobby.show();
 }
 
-const lobby = createLobby({ onStart: startGame });
+// 6) الوقفة: كمل / اللوبي / الإعدادات
+const pauseEl = document.getElementById('pause');
 
-document.getElementById('btn-menu').addEventListener('click', backToLobby);
+function togglePause(on) {
+    if (!scene) return;
+    paused = typeof on === 'boolean' ? on : !paused;
+    pauseEl.classList.toggle('hidden', !paused);
+    if (paused) resetInput();
+}
 
-// دوسة على الشاشة بتكمّل الحوار، وأول دوسة بتقفل الاتجاه بالعرض
+document.getElementById('btn-pause').addEventListener('click', function () { togglePause(true); });
+document.getElementById('btn-resume').addEventListener('click', function () { togglePause(false); });
+document.getElementById('btn-to-lobby').addEventListener('click', backToLobby);
+document.getElementById('btn-pause-settings').addEventListener('click', function () {
+    pauseEl.classList.add('hidden');
+    lobby.showSettings();
+});
+
+const lobby = createLobby({
+    onStart: startGame,
+    onSettingsClosed: function () {
+        // لو فتحنا الإعدادات من الوقفة، نرجع للوقفة
+        if (scene && paused) pauseEl.classList.remove('hidden');
+    },
+});
+
+// دوسة على الشاشة بتكمّل الحوار وبتقفل الاتجاه بالعرض
 canvas.addEventListener('pointerdown', function () {
+    if (paused) return;
     goLandscape();
     advanceScene();
 });
 
+// 7) الـ loop
 let last = performance.now();
 function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);   // سقف عشان لو التاب اتقفل
+    const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (scene) {
-        scene.update(dt);
+        if (!paused) scene.update(dt);
         scene.draw(ctx, view);
     }
     requestAnimationFrame(frame);

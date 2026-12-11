@@ -19,11 +19,11 @@ export const SCENE1 = {
         { id: 'poster', kind: 'poster', x: 150, label: 'البوستر' },
         { id: 'window', kind: 'window', x: 240, label: 'الشباك' },
         { id: 'tv', kind: 'tv', x: 340, label: 'التليفزيون', chip: true },
-        { id: 'shelf', kind: 'shelf', x: 450, label: 'الرف' },
+        { id: 'shelf', kind: 'shelf', x: 450, label: 'الرف', chip: true, high: true },
         { id: 'plant', kind: 'plant', x: 560, label: 'الزرعة' },
         { id: 'sink', kind: 'sink', x: 670, label: 'الحوض' },
         { id: 'fridge', kind: 'fridge', x: 770, label: 'التلاجة', chip: true },
-        { id: 'guitar', kind: 'guitar', x: 880, label: 'الجيتار', chip: true },
+        { id: 'guitar', kind: 'guitar', x: 880, label: 'الجيتار' },
         { id: 'pc', kind: 'desk', x: 1030, label: 'الكمبيوتر', start: true },
     ],
 
@@ -49,7 +49,7 @@ export const SCENE1 = {
             maxSeconds: 6,
         },
         {
-            id: 'look', text: 'قرّب من أي حاجة في الأوضة ودوس ✋ تبص عليها',
+            id: 'look', text: 'قرّب من أي حاجة في الأوضة ودوس على الشاشة تبص عليها',
             target: null,
             done: function (state) { return state.inspected >= 1; },
             maxSeconds: 12,
@@ -100,6 +100,11 @@ export const SCENE1 = {
         runSpeed: 92,         // سرعة جري آرثر. أسرع من سالم، فالخطر إنه يتحشر في الحيطة
         salemSpeed: 70,       // سرعة سالم
         hitRange: 16,         // المسافة اللي سالم يضرب منها
+        jumpV: 210,           // قوة النطة (بيكسل/ثانية لفوق)
+        gravity: 700,         // الجاذبية اللي بترجّعك للأرض
+        jumpClear: 9,         // لو طالع فوق كده، سالم مش بيوصلك
+        hitPush: 46,          // قد إيه الضربة بتدفع سالم لورا
+        hitCooldown: 0.7,     // تاني بين كل ضربة
         hurtCooldown: 2.2,    // ثواني آرثر ما بياخدش ضربة تانية بعد الضربة
         chaseMaxSeconds: 45,  // بعد كده سالم بيبدأ يسرّع عشان المطاردة تخلص زي القصة
         salemRage: 6,         // قد إيه سرعته بتزيد كل ثانية بعد السقف الزمني

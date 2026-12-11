@@ -12,15 +12,15 @@
 //   // لما اللاعب يدوس على الشاشة أو المسافة:
 //   scene.advance();
 
-import { SCENE1 } from './data.js?v=7';
-import { loadProgress, saveProgress } from './progress.js?v=7';
-import { createDialogue } from './dialogue.js?v=7';
-import { createTriggers } from './triggers.js?v=7';
-import { createTutorial } from './tutorial.js?v=7';
+import { SCENE1 } from './data.js?v=9';
+import { loadProgress, saveProgress } from './progress.js?v=9';
+import { createDialogue } from './dialogue.js?v=9';
+import { createTriggers } from './triggers.js?v=9';
+import { createTutorial } from './tutorial.js?v=9';
 import {
-    PALETTE, buildRoom, createBuffer, blit, drawArthur, drawWilliam, drawSalem,
+    PALETTE, buildRoom, createBuffer, blit, drawArthur, drawWilliam, drawSalem, drawWindowView,
     drawTVScreen, drawHearts, pixelPanel,
-} from './pixel.js?v=7';
+} from './pixel.js?v=9';
 
 export function createScene1(hooks) {
     const api = hooks || {};
@@ -42,6 +42,10 @@ export function createScene1(hooks) {
         salemSpeed: raw.salemSpeed * ART,
         hitRange: raw.hitRange * ART,
         lookRange: raw.lookRange * ART,
+        jumpV: raw.jumpV * ART,
+        gravity: raw.gravity * ART,
+        jumpClear: raw.jumpClear * ART,
+        hitPush: raw.hitPush * ART,
     });
     const props = data.props.map(function (p) { return Object.assign({}, p, { x: p.x * ART }); });
 
@@ -56,7 +60,7 @@ export function createScene1(hooks) {
     let banner = null;
     let bannerT = 0;
 
-    const arthur = api.player || { x: Math.round(1000 * ART), facing: 1, hp: t.hp, hurt: 0, down: false, phase: 0, moving: false };
+    const arthur = api.player || { x: Math.round(1000 * ART), facing: 1, hp: t.hp, hurt: 0, down: false, phase: 0, moving: false, y: 0, vy: 0, air: false, hitT: 0, hitCd: 0 };
     const william = { x: t.doorX, facing: -1, down: false, gone: true, phase: 0, moving: false };
     const salem = { x: t.doorX, facing: -1, active: false, phase: 0, moving: false };
 
@@ -82,6 +86,8 @@ export function createScene1(hooks) {
     let turns = 0;
     let lastDir = 0;
     let actionWas = false;
+    let jumpWas = false;
+    let hitWas = false;
     let nearProp = null;
     let dialogue = null;
     let ended = false;
@@ -91,8 +97,26 @@ export function createScene1(hooks) {
     let lookLabel = null;       // اسم الحاجة اللي ظهر
     let lookTimer = 0;
 
+    // مراحل تطور الأوضة: 0 مطفية، 1 النور رجع، 2 الأوضة اتطوّرت بالكامل
+    function roomStageNow() {
+        if (cleared) return 2;
+        if (chips >= 1) return 1;
+        return 0;
+    }
+    let roomStage = roomStageNow();
+
+    function refreshRoomStage() {
+        const next = roomStageNow();
+        if (next !== roomStage) {
+            roomStage = next;
+            room = null;                       // يتعاد رسم الأوضة بالمرحلة الجديدة
+            if (next === 1) showBanner('البيت صحّى: النور رجع');
+            else if (next === 2) showBanner('الأوضة اتطوّرت بالكامل');
+        }
+    }
+
     function ensureArt() {
-        if (!room) room = buildRoom(t.worldWidth, t.pixelHeight, floorY, props, { upgraded: cleared });
+        if (!room) room = buildRoom(t.worldWidth, t.pixelHeight, floorY, props, { stage: roomStage });
         if (!buffer) buffer = createBuffer(t.pixelWidth, t.pixelHeight);
         if (!dust.length) {
             for (let i = 0; i < 26; i++) {
@@ -150,9 +174,17 @@ export function createScene1(hooks) {
         progress.found = foundChips;
         saveProgress(progress);
         showBanner(chips === 1 ? 'شريحة: جاكيت النيون اتفعّل' : (chips === 2 ? 'شريحة: نور في الصدر' : 'شريحة: رجلك بقت أسرع'));
+        refreshRoomStage();
     }
 
     function interact(prop) {
+        // الشريحة العالية على الرف: لازم تنط جنبها
+        if (prop.chip && prop.high && !arthur.air && foundChips.indexOf(prop.id) < 0) {
+            showBanner('الشريحة عالية: انط (زرار النط) جنب الرف');
+            lookLabel = prop.label;
+            lookTimer = t.lookHold;
+            return;
+        }
         inspected[prop.id] = true;
         grantChip(prop);
         sound('look');
@@ -259,6 +291,8 @@ export function createScene1(hooks) {
                 progress.found = foundChips;
                 saveProgress(progress);
                 cleared = true;
+                refreshRoomStage();
+                cleared = true;
                 go('rescue');
             });
         }
@@ -291,9 +325,15 @@ export function createScene1(hooks) {
             lookTimer = Math.max(0, lookTimer - dt);
             if (lookTimer === 0) lookLabel = null;
         }
-        const actionNow = !!(input.action || input.attack);
+        const actionNow = !!input.action;
         const actionEdge = actionNow && !actionWas;
         actionWas = actionNow;
+        const jumpNow = !!input.jump;
+        const jumpEdge = jumpNow && !jumpWas;
+        jumpWas = jumpNow;
+        const hitNow = !!input.attack;
+        const hitEdge = hitNow && !hitWas;
+        hitWas = hitNow;
 
         if (bannerT > 0) {
             bannerT = Math.max(0, bannerT - dt);
@@ -309,6 +349,21 @@ export function createScene1(hooks) {
             arthur.moving = false;
             return;
         }
+
+        // النط: قفزة قصيرة، والشخصية بتطلع لفوق وترجع
+        if (arthur.air) {
+            arthur.vy += t.gravity * dt;
+            arthur.y += arthur.vy * dt;
+            if (arthur.y >= 0) { arthur.y = 0; arthur.vy = 0; arthur.air = false; }
+        }
+        const canJump = stage === 'explore' || stage === 'chase' || stage === 'go-out';
+        if (jumpEdge && canJump && !arthur.air && !arthur.down) {
+            arthur.air = true;
+            arthur.vy = -t.jumpV;
+            sound('jump');
+        }
+        if (arthur.hitCd > 0) arthur.hitCd = Math.max(0, arthur.hitCd - dt);
+        if (arthur.hitT > 0) arthur.hitT = Math.max(0, arthur.hitT - dt);
 
         triggers.update(dt);
 
@@ -356,6 +411,21 @@ export function createScene1(hooks) {
         if (stage === 'chase') {
             chaseTime += dt;
             if (stun > 0) stun = Math.max(0, stun - dt);
+            // الضرب: بيدفع سالم لورا لو قريب
+            if (hitEdge && arthur.hitCd <= 0) {
+                arthur.hitT = 0.22;
+                arthur.hitCd = t.hitCooldown;
+                const dxs = salem.x - arthur.x;
+                arthur.facing = dxs < 0 ? -1 : 1;
+                if (Math.abs(dxs) < t.hitRange * 3.4) {
+                    salem.x += (dxs < 0 ? -1 : 1) * t.hitPush;
+                    stun = Math.max(stun, 0.6);
+                    flash = 0.35;
+                    shake = 0.3;
+                    sound('hit');
+                    showBanner('دفعته لورا');
+                }
+            }
             if (actionEdge && emp > 0 && stun <= 0) {
                 emp -= 1;
                 stun = 2.2;
@@ -385,7 +455,7 @@ export function createScene1(hooks) {
             }
             salem.phase = (salem.phase + speed * dt / 26) % 1;
 
-            if (Math.abs(dx) < t.hitRange && immune <= 0) {
+            if (Math.abs(dx) < t.hitRange && immune <= 0 && arthur.y > -t.jumpClear) {
                 arthur.hp -= 1;
                 arthur.hurt = 0.35;
                 immune = t.hurtCooldown;
@@ -474,7 +544,7 @@ export function createScene1(hooks) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = '600 ' + size + 'px system-ui, sans-serif';
-        const text = charge > 0 ? 'دوس ✋ تنوّر في وشه' : (stunNow > 0 ? 'سالم متلخبط' : 'مفيش شحنة');
+        const text = charge > 0 ? 'دوس ✊ تنوّر في وشه' : (stunNow > 0 ? 'سالم متلخبط' : 'مفيش شحنة');
         ctx.fillStyle = charge > 0 ? 'rgba(79, 227, 255, 0.95)' : 'rgba(246, 241, 231, 0.55)';
         ctx.fillText(text, view.width / 2, view.height * 0.9);
         ctx.restore();
@@ -491,6 +561,14 @@ export function createScene1(hooks) {
 
         // خلفية الأوضة: الجزء اللي الكاميرا شايفاه بس
         ctx.drawImage(room.canvas, camX, 0, W, H, 0, 0, W, H);
+
+        // الشباك: مدينة 2040 بتتحرك جوه الزجاج
+        if (room.windowRect) {
+            const wr = room.windowRect;
+            drawWindowView(ctx, {
+                left: wr.left - camX, top: wr.top, width: wr.width, height: wr.height,
+            }, clock);
+        }
 
         // شاشة التليفزيون بتتحرك، ونورها بيرعش
         const tv = room.tvRect;
@@ -579,8 +657,13 @@ export function createScene1(hooks) {
             characterShadow(ctx, sx(arthur.x), 0.4);
             drawArthur(ctx, sx(arthur.x), floorY, { flip: arthur.facing < 0, down: true, downT: arthur.downT == null ? 1 : arthur.downT });
         } else {
-            characterShadow(ctx, sx(arthur.x), 0.42);
-            drawArthur(ctx, sx(arthur.x), floorY, {
+            const airH = Math.max(0, -arthur.y);
+            const shAlpha = Math.max(0.12, 0.42 - airH / 120);
+            ctx.save();
+            if (airH > 0) ctx.globalAlpha = Math.max(0.25, 1 - airH / 90);
+            characterShadow(ctx, sx(arthur.x), shAlpha);
+            ctx.restore();
+            drawArthur(ctx, sx(arthur.x), floorY + arthur.y, {
                 flip: arthur.facing < 0,
                 phase: arthur.phase,
                 moving: arthur.moving,
@@ -588,6 +671,15 @@ export function createScene1(hooks) {
                 blink: (clock % 4.2) < 0.12,
                 chips: chips,
             });
+            // أثر الضربة
+            if (arthur.hitT > 0) {
+                const p = 1 - arthur.hitT / 0.22;
+                const hx = Math.round(sx(arthur.x) + arthur.facing * (10 + p * 16));
+                ctx.fillStyle = 'rgba(255, 226, 170, ' + (0.85 * (1 - p)).toFixed(3) + ')';
+                ctx.fillRect(hx, floorY + arthur.y - 26, 2, 12);
+                ctx.fillRect(hx - arthur.facing * 3, floorY + arthur.y - 22, 2, 8);
+                ctx.fillRect(hx - arthur.facing * 6, floorY + arthur.y - 18, 2, 5);
+            }
         }
 
         // علامة صغيرة فوق الحاجة اللي آرثر جنبها
@@ -615,7 +707,7 @@ export function createScene1(hooks) {
     // سطر صغير تحت في وسط الشاشة: "دوس ✋ تبص على كذا"
     function drawPrompt(ctx, view) {
         if (!nearProp || stage !== 'explore' || (dialogue && dialogue.active)) return;
-        const text = 'دوس ✋ تبص على ' + nearProp.label;
+        const text = 'دوس على الشاشة تبص على ' + nearProp.label;
         const size = Math.round(Math.max(13, Math.min(17, view.height * 0.032)));
         ctx.save();
         ctx.direction = 'rtl';

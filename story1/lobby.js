@@ -1,7 +1,8 @@
 // story1/lobby.js
 // اللوبي: العب، 4 خانات حفظ، والإعدادات. بيشتغل فوق الكانفس بالـDOM.
 
-import { readSlot, clearSlot, clearAll, SLOT_COUNT, setSlot, currentSlot } from './progress.js?v=7';
+import { readSlot, clearSlot, clearAll, SLOT_COUNT, setSlot, currentSlot } from './progress.js?v=9';
+import { drawLogo, sizeLogo } from './logo.js?v=9';
 
 const SETTINGS_KEY = 'rebooted.settings.v1';
 
@@ -42,6 +43,7 @@ function pips(n) {
 
 export function createLobby(opts) {
     const onStart = opts.onStart;
+    const onSettingsClosed = opts.onSettingsClosed || function () {};
     const root = document.getElementById('lobby');
     const slotsEl = document.getElementById('slots');
     const settingsEl = document.getElementById('settings');
@@ -96,7 +98,38 @@ export function createLobby(opts) {
     });
 
     settingsBtn.addEventListener('click', function () { showSettings(true); });
-    backBtn.addEventListener('click', function () { showSettings(false); });
+    backBtn.addEventListener('click', function () {
+        showSettings(false);
+        onSettingsClosed();
+    });
+
+    // الشعار: بكسل حقيقي + قفل في مكان الO
+    const logo = document.getElementById('logo');
+    const miniLogo = document.getElementById('mini-logo');
+    function paintLogo() {
+        if (logo) {
+            drawLogo(logo, {});
+            const target = Math.min(560, Math.max(240, window.innerWidth * 0.5));
+            sizeLogo(logo, target);
+        }
+        if (miniLogo) {
+            drawLogo(miniLogo, {});
+            sizeLogo(miniLogo, Math.min(180, Math.max(120, window.innerWidth * 0.24)));
+        }
+    }
+    paintLogo();
+    window.addEventListener('resize', paintLogo);
+
+    // قفل الO: دوسة بتلف الحلقة
+    function tapLock(el) {
+        if (!el) return;
+        el.addEventListener('click', function () {
+            el.classList.add('clicked');
+            setTimeout(function () { el.classList.remove('clicked'); }, 280);
+        });
+    }
+    tapLock(logo);
+    tapLock(miniLogo);
 
     padsBox.addEventListener('change', function () {
         settings.pads = padsBox.checked;
@@ -130,12 +163,33 @@ export function createLobby(opts) {
     applySettings();
     renderSlots();
 
+    let liftTimer = null;
+    function playTitle() {
+        const wrap = document.getElementById('logo-wrap');
+        const mini = document.getElementById('mini-wrap');
+        if (!wrap) return;
+        clearTimeout(liftTimer);
+        wrap.classList.remove('lifted');
+        wrap.style.display = '';
+        if (mini) mini.classList.remove('shown');
+        liftTimer = setTimeout(function () {
+            wrap.classList.add('lifted');
+            if (mini) mini.classList.add('shown');
+            liftTimer = setTimeout(function () { wrap.style.display = 'none'; }, 700);
+        }, 1500);
+    }
+
+    playTitle();
+
     return {
+        playTitle: playTitle,
+        showSettings: function () { showSettings(true); },
         show: function () {
             root.classList.remove('hidden');
             document.body.classList.remove('playing');
             showSettings(false);
             renderSlots();
+            playTitle();
         },
         hide: function () {
             root.classList.add('hidden');

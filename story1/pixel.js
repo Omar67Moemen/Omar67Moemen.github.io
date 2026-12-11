@@ -38,7 +38,7 @@ function scaledCtx(ctx, k) {
     });
 }
 
-export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=7';
+export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=9';
 
 export const PALETTE = {
     k: '#0d0a12', K: '#171225', w: '#f4ece0', W: '#cfc6b8',
@@ -244,58 +244,199 @@ function drawWallProps(ctx, floorY) {
 }
 
 
-function drawWindow(ctx, x, floorY) {
-    const w = 50;
-    const h = 46;
-    const top = floorY - 84;
+function drawWindow(ctx, x, floorY, stage) {
+    const st = stage | 0;
+    // شباك كبير على مدينة 2040: البرج البعيد، أبراج، بوردات نيون، ومسارات طيران
+    const w = 132;
+    const h = 74;
+    const top = floorY - 118;
     const left = x - w / 2;
-    const glow = ctx.createRadialGradient(x, top + h / 2, 4, x, top + h / 2, 80);
-    glow.addColorStop(0, 'rgba(130, 180, 230, 0.30)');
-    glow.addColorStop(1, 'rgba(130, 180, 230, 0)');
+    const glassL = left + 3;
+    const glassT = top + 3;
+    const glassW = w - 6;
+    const glassH = h - 6;
+
+    // هالة النور اللي طالعة من الشباك للحيطة
+    const glowA = st >= 2 ? 0.34 : (st >= 1 ? 0.26 : 0.16);
+    const glow = ctx.createRadialGradient(x, top + h / 2, 10, x, top + h / 2, 170);
+    glow.addColorStop(0, 'rgba(120, 180, 235, ' + glowA.toFixed(2) + ')');
+    glow.addColorStop(0.55, 'rgba(110, 160, 225, 0.10)');
+    glow.addColorStop(1, 'rgba(110, 160, 225, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(left - 80, top - 80, w + 160, h + 160);
+    ctx.fillRect(left - 170, top - 120, w + 340, h + 240);
 
+    // إطار
+    px(ctx, left - 4, top - 4, w + 8, h + 8, '#241d2c');
+    px(ctx, left - 4, top - 4, w + 8, 1, '#4b3f56');
     px(ctx, left - 2, top - 2, w + 4, h + 4, PALETTE.T);
-    px(ctx, left - 2, top - 2, w + 4, 1, PALETTE.t);
-    px(ctx, left, top, w, h, PALETTE.k);
 
-    for (let i = 0; i < h - 2; i++) {
-        const tt = i / h;
-        px(ctx, left + 1, top + 1 + i, w - 2, 1, 'rgb(' + Math.round(26 + tt * 44) + ',' + Math.round(32 + tt * 26) + ',' + Math.round(62 + tt * 26) + ')');
+    // سما المدينة: من بنفسجي غامق فوق لبرتقالي/تركوازي عند الأفق
+    const skyK = st >= 2 ? 1.35 : (st >= 1 ? 1.0 : 0.72);
+    for (let i = 0; i < glassH; i++) {
+        const tt = i / glassH;
+        const r = Math.min(255, Math.round((30 + tt * 150) * skyK));
+        const g = Math.min(255, Math.round((24 + tt * 92) * skyK));
+        const b = Math.min(255, Math.round((62 + tt * 74) * skyK));
+        px(ctx, glassL, glassT + i, glassW, 1, 'rgb(' + r + ',' + g + ',' + b + ')');
     }
-    const rnd = seeded(3);
-    for (let i = 0; i < 14; i++) {
-        px(ctx, left + 2 + Math.floor(rnd() * (w - 4)), top + 2 + Math.floor(rnd() * 14), 1, 1,
-            rnd() > 0.5 ? 'rgba(255,255,255,0.8)' : 'rgba(200,215,255,0.45)');
-    }
-    // قمر
-    px(ctx, left + w - 13, top + 5, 6, 6, 'rgba(236, 240, 255, 0.95)');
-    px(ctx, left + w - 11, top + 4, 4, 4, 'rgba(252, 253, 255, 1)');
+    const rnd = seeded(5);
 
-    // مدينة
-    const heights = [12, 8, 15, 10, 17, 12, 7, 14, 11, 16, 9, 13];
-    let bx = left + 1;
-    for (let i = 0; i < heights.length && bx < left + w - 2; i++) {
-        const bh = heights[i];
-        const by = top + h - 2 - bh;
-        px(ctx, bx, by, 3, bh, 'rgba(12, 10, 22, 0.95)');
-        for (let wy = by + 2; wy < top + h - 3; wy += 3) {
-            if (rnd() > 0.45) px(ctx, bx + 1, wy, 1, 1, rnd() > 0.5 ? 'rgba(255, 208, 130, 0.9)' : 'rgba(150, 200, 235, 0.7)');
+    // نجوم باهتة فوق
+    for (let i = 0; i < 26; i++) {
+        px(ctx, glassL + 1 + Math.floor(rnd() * (glassW - 2)), glassT + 1 + Math.floor(rnd() * 16), 1, 1,
+            rnd() > 0.6 ? 'rgba(255,255,255,0.75)' : 'rgba(210,225,255,0.35)');
+    }
+
+    // عمارة بعيدة (arcology) على الشمال: هرم مقطوع بشرايط نور
+    const arcX = glassL + 12;
+    const arcBase = glassT + glassH - 6;
+    const arcH = st >= 2 ? 58 : 44;
+    for (let i = 0; i < arcH; i++) {
+        const ww = Math.round((st >= 2 ? 38 : 30) - i * (st >= 2 ? 0.48 : 0.42));
+        px(ctx, arcX + Math.round((30 - ww) / 2), arcBase - i, ww, 1, i % 7 === 0 ? 'rgba(96, 132, 190, 0.55)' : 'rgba(20, 22, 44, 0.92)');
+    }
+    for (let i = 6; i < arcH; i += 9) {
+        px(ctx, arcX + 3, arcBase - i, 24, 1, 'rgba(120, 226, 255, 0.35)');
+    }
+    if (st >= 1) px(ctx, arcX + 14, arcBase - arcH - 2, 2, 4, 'rgba(255, 96, 160, 0.9)');
+
+    // خط أبراج ورا
+    const far = [16, 24, 12, 30, 20, 34, 14, 26, 18, 32, 15, 22, 28, 13, 25];
+    let bx = glassL + 2;
+    for (let i = 0; i < far.length && bx < glassL + glassW - 3; i++) {
+        const bh = far[i];
+        px(ctx, bx, glassT + glassH - 2 - bh, 5, bh, 'rgba(16, 16, 34, 0.95)');
+        for (let wy = 4; wy < bh - 1; wy += 3) {
+            if (rnd() > 0.5) px(ctx, bx + 1, glassT + glassH - 2 - bh + wy, 1, 1, rnd() > 0.5 ? 'rgba(255, 206, 132, 0.85)' : 'rgba(140, 214, 255, 0.6)');
         }
-        bx += 4;
+        if (rnd() > 0.7) px(ctx, bx, glassT + glassH - 2 - bh - 2, 5, 1, 'rgba(255, 79, 163, 0.85)');
+        bx += 7;
     }
-    px(ctx, left + 4, top + 2, 1, h - 6, 'rgba(255, 255, 255, 0.07)');
-    // قوائم
-    px(ctx, left + Math.floor(w / 2), top, 1, h, PALETTE.T);
-    px(ctx, left, top + Math.floor(h / 2), w, 1, PALETTE.T);
-    // ستارة
-    px(ctx, left + w - 3, top - 2, 7, h + 5, PALETTE.P);
-    px(ctx, left + w - 2, top - 1, 2, h + 3, PALETTE.p);
-    px(ctx, left + w + 2, top - 1, 2, h + 3, PALETTE.P);
-    for (let i = 0; i < 3; i++) px(ctx, left + w - 2 + i * 2, top - 1, 1, h + 3, 'rgba(16, 12, 26, 0.25)');
-    // حفة
-    px(ctx, left - 4, top + h + 2, w + 8, 2, PALETTE.t);
-    px(ctx, left - 4, top + h + 4, w + 8, 1, PALETTE.u);
+
+    // بورد نيون معلق (هولوجرام إعلانات) على اليمين
+    if (st >= 1) {
+    const bbX = glassL + glassW - 30;
+    const bbY = glassT + 14;
+    px(ctx, bbX - 1, bbY - 1, 22, 17, 'rgba(8, 6, 16, 0.75)');
+    px(ctx, bbX, bbY, 20, 15, 'rgba(120, 60, 220, 0.55)');
+    for (let i = 0; i < 4; i++) px(ctx, bbX + 2, bbY + 3 + i * 3, 16, 1, i % 2 ? 'rgba(255, 120, 220, 0.75)' : 'rgba(120, 240, 255, 0.75)');
+    }
+
+    // مسارات الطيران: خطين باهتين
+    for (let i = 0; st >= 1 && i < 2; i++) {
+        const ly = glassT + 24 + i * 22;
+        for (let lx = glassL + 2; lx < glassL + glassW - 2; lx += 3) {
+            px(ctx, lx, ly, 2, 1, 'rgba(150, 220, 255, ' + (0.10 + i * 0.05).toFixed(2) + ')');
+        }
+    }
+
+    // مطر على الزجاج (خطوط مايلة)
+    for (let i = 0; i < 40; i++) {
+        const rx = glassL + 1 + Math.floor(rnd() * (glassW - 2));
+        const ry = glassT + Math.floor(rnd() * (glassH - 6));
+        px(ctx, rx, ry, 1, 2 + Math.floor(rnd() * 3), 'rgba(200, 230, 255, 0.22)');
+    }
+
+    // قوائم الشباك
+    px(ctx, glassL + Math.floor(glassW / 2), glassT, 2, glassH, '#2c2436');
+    px(ctx, glassL + Math.floor(glassW / 2), glassT, 1, glassH, '#4a3f57');
+    px(ctx, glassL, glassT + Math.floor(glassH * 0.62), glassW, 2, '#2c2436');
+    px(ctx, glassL, glassT + Math.floor(glassH * 0.62), glassW, 1, '#4a3f57');
+
+    // انعكاس النور على الزجاج
+    ctx.globalCompositeOperation = 'lighter';
+    const sheen = ctx.createLinearGradient(glassL, glassT, glassL + glassW * 0.6, glassT + glassH);
+    sheen.addColorStop(0, 'rgba(190, 225, 255, 0.16)');
+    sheen.addColorStop(0.5, 'rgba(190, 225, 255, 0.02)');
+    sheen.addColorStop(1, 'rgba(190, 225, 255, 0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(glassL, glassT, glassW, glassH);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // ستارة على اليمين + حفة تحت
+    px(ctx, left + w - 2, top - 4, 12, h + 10, PALETTE.P);
+    px(ctx, left + w, top - 3, 3, h + 8, PALETTE.p);
+    px(ctx, left + w + 5, top - 3, 3, h + 8, PALETTE.P);
+    for (let i = 0; i < 4; i++) px(ctx, left + w + i * 3, top - 3, 1, h + 8, 'rgba(16, 12, 26, 0.28)');
+    px(ctx, left - 7, top + h + 4, w + 16, 3, PALETTE.t);
+    px(ctx, left - 7, top + h + 7, w + 16, 2, PALETTE.u);
+    // حوض زرع صغير على الحفة
+    px(ctx, left + 8, top + h + 1, 10, 4, '#4a3a2c');
+    px(ctx, left + 9, top + h - 2, 8, 3, '#3f6a45');
+    px(ctx, left + 11, top + h - 4, 2, 3, '#4f7d52');
+    px(ctx, left + 15, top + h - 3, 2, 2, '#4f7d52');
+
+    return {
+        left: glassL * ART, top: glassT * ART, width: glassW * ART, height: glassH * ART, stage: st,
+    };
+}
+
+// الجزء المتحرك جوه الشباك: عربيات طايرة، درونات، بورد بينبض، مطر بينزل
+export function drawWindowView(ctx, rect, time) {
+    if (!rect) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rect.left, rect.top, rect.width, rect.height);
+    ctx.clip();
+
+    const W = rect.width;
+    const H = rect.height;
+
+    // بورد نيون بينبض
+    const pulse = 0.35 + 0.25 * Math.sin(time * 2.1);
+    ctx.globalCompositeOperation = 'lighter';
+    const bb = ctx.createRadialGradient(rect.left + W * 0.84, rect.top + H * 0.28, 1, rect.left + W * 0.84, rect.top + H * 0.28, W * 0.22);
+    bb.addColorStop(0, 'rgba(255, 120, 220, ' + pulse.toFixed(3) + ')');
+    bb.addColorStop(1, 'rgba(255, 120, 220, 0)');
+    ctx.fillStyle = bb;
+    ctx.fillRect(rect.left, rect.top, W, H);
+
+    // عربيات طايرة على مسارين (بعد ما المدينة تنوّر)
+    const st = rect.stage | 0;
+    for (let i = 0; st >= 1 && i < 3; i++) {
+        const speed = 26 + i * 14;
+        const y = rect.top + H * (0.32 + i * 0.22);
+        const dir = i % 2 === 0 ? 1 : -1;
+        const span = W + 40;
+        let x = ((time * speed + i * 90) % span);
+        if (dir < 0) x = span - x;
+        const cx = rect.left - 20 + x;
+        ctx.fillStyle = 'rgba(255, 236, 190, 0.95)';
+        ctx.fillRect(Math.round(cx), Math.round(y), 3, 1);
+        ctx.fillStyle = 'rgba(255, 90, 140, 0.85)';
+        ctx.fillRect(Math.round(cx - dir * 4), Math.round(y), 3, 1);
+        const trail = ctx.createLinearGradient(cx - dir * 26, y, cx, y);
+        trail.addColorStop(0, 'rgba(255, 200, 140, 0)');
+        trail.addColorStop(1, 'rgba(255, 200, 140, 0.22)');
+        ctx.fillStyle = trail;
+        ctx.fillRect(cx - (dir > 0 ? 26 : 0), y, 26, 1);
+    }
+
+    // درونين صغيرين بضوء تحتهم
+    for (let i = 0; st >= 2 && i < 2; i++) {
+        const cx = rect.left + W * (0.22 + 0.3 * i) + Math.sin(time * 0.7 + i * 2) * 10;
+        const cy = rect.top + H * (0.2 + 0.12 * i) + Math.cos(time * 0.9 + i) * 4;
+        ctx.fillStyle = 'rgba(180, 225, 255, 0.9)';
+        ctx.fillRect(Math.round(cx), Math.round(cy), 2, 1);
+        ctx.fillStyle = 'rgba(120, 220, 255, 0.35)';
+        ctx.fillRect(Math.round(cx), Math.round(cy) + 1, 1, 2);
+        const cone = ctx.createRadialGradient(cx, cy + 3, 1, cx, cy + 3, 9);
+        cone.addColorStop(0, 'rgba(120, 220, 255, 0.28)');
+        cone.addColorStop(1, 'rgba(120, 220, 255, 0)');
+        ctx.fillStyle = cone;
+        ctx.fillRect(cx - 9, cy, 18, 14);
+    }
+
+    // مطر بينزل
+    ctx.fillStyle = 'rgba(205, 232, 255, 0.30)';
+    for (let i = 0; i < 26; i++) {
+        const seedx = (i * 37) % Math.max(1, Math.round(W));
+        const speed = 90 + (i % 5) * 30;
+        const y = (time * speed + i * 53) % (H + 12);
+        ctx.fillRect(rect.left + seedx, rect.top + y - 6, 1, 5);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
 }
 
 function drawBed(ctx, x, floorY) {
@@ -688,7 +829,9 @@ function neonBar(ctx, x, y, w, h, color, strength) {
     px(ctx, x, y, w, Math.max(1, h * 0.35), '#ffffff');
 }
 
-function drawCyber(ctx, worldW, floorY, H, byKind, upgraded) {
+function drawCyber(ctx, worldW, floorY, H, byKind, stage) {
+    const st = (stage | 0);
+    const upgraded = st >= 2;
     const rnd = seeded(91);
     const doorX = 1200;
     const deskX = byKind.desk ? byKind.desk.x : 1030;
@@ -803,6 +946,55 @@ function drawCyber(ctx, worldW, floorY, H, byKind, upgraded) {
     for (let i = 0; i < 3; i++) {
         px(ctx, deskX + 26 + i * 3, floorY - 40, 1, 1, i === 1 ? NEON.cyan : NEON.amber);
     }
+
+    // 9) بانلات نور في السقف: ده اللي بينوّر الأوضة فعلاً
+    for (let i = 0; i < 2; i++) {
+        const cx = i === 0 ? 590 : 1010;
+        px(ctx, cx - 62, 18, 124, 7, '#12101a');
+        if (st >= 1) {
+            px(ctx, cx - 60, 19, 120, 5, 'rgba(226, 238, 255, 0.92)');
+            px(ctx, cx - 60, 19, 120, 2, 'rgba(255, 255, 255, 1)');
+            px(ctx, cx - 60, 23, 120, 1, 'rgba(180, 210, 255, 0.75)');
+        } else {
+            px(ctx, cx - 60, 19, 120, 5, 'rgba(70, 76, 96, 0.35)');
+        }
+        // حوامل
+        px(ctx, cx - 66, 17, 4, 9, '#2a2434');
+        px(ctx, cx + 62, 17, 4, 9, '#2a2434');
+        // هالة
+        ctx.globalCompositeOperation = 'lighter';
+        const gA = st >= 2 ? 0.30 : (st >= 1 ? 0.22 : 0.03);
+        const g = ctx.createRadialGradient(cx, 22, 6, cx, 22, 78);
+        g.addColorStop(0, 'rgba(220, 236, 255, ' + gA.toFixed(2) + ')');
+        g.addColorStop(1, 'rgba(220, 236, 255, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(cx - 78, 8, 156, 130);
+        ctx.globalCompositeOperation = 'source-over';
+    }
+
+    // 10) درون خدمة صغير معلّق في نص الأوضة بضوء تحت منه
+    if (st >= 2) {
+    const drX = 700;
+    const drY = floorY - 108;
+    px(ctx, drX - 5, drY, 10, 4, '#1c1826');
+    px(ctx, drX - 5, drY, 10, 1, '#3d3550');
+    px(ctx, drX - 8, drY + 1, 3, 1, '#2a2434');
+    px(ctx, drX + 5, drY + 1, 3, 1, '#2a2434');
+    px(ctx, drX - 1, drY + 4, 3, 2, 'rgba(120, 226, 255, 0.9)');
+    ctx.globalCompositeOperation = 'lighter';
+    const dg = ctx.createLinearGradient(0, drY + 5, 0, drY + 40);
+    dg.addColorStop(0, 'rgba(120, 226, 255, 0.18)');
+    dg.addColorStop(1, 'rgba(120, 226, 255, 0)');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.moveTo(drX - 2, drY + 5);
+    ctx.lineTo(drX + 3, drY + 5);
+    ctx.lineTo(drX + 12, drY + 40);
+    ctx.lineTo(drX - 11, drY + 40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    }
 }
 
 
@@ -836,7 +1028,8 @@ function holoPanel(ctx, x, y, w, h, opts) {
     px(ctx, x + w - 1, y, 1, h, 'rgba(' + tint + ', 0.45)');
 }
 
-function drawFuturistic(ctx, worldW, floorY, H, byKind) {
+function drawFuturistic(ctx, worldW, floorY, H, byKind, stage) {
+    const st = stage | 0;
     const deskX = byKind.desk ? byKind.desk.x : 1030;
     const winX = byKind.window ? byKind.window.x : 240;
     const bedX = byKind.bed ? byKind.bed.x : 60;
@@ -847,10 +1040,16 @@ function drawFuturistic(ctx, worldW, floorY, H, byKind) {
     // 1) شاشة هولوجرام طايرة فوق المكتب
     const hx = deskX - 34;
     const hy = floorY - 92;
-    holoPanel(ctx, hx, hy, 46, 28, { tint: '79, 227, 255' });
+    if (st >= 1) {
+        holoPanel(ctx, hx, hy, 46, 28, { tint: '79, 227, 255' });
+    } else {
+        px(ctx, hx, hy, 46, 28, 'rgba(24, 26, 38, 0.55)');
+        px(ctx, hx, hy, 46, 1, 'rgba(79, 227, 255, 0.25)');
+    }
     ctx.globalCompositeOperation = 'lighter';
+    const hgA = st >= 2 ? 0.30 : (st >= 1 ? 0.16 : 0.05);
     const hg = ctx.createRadialGradient(hx + 23, hy + 14, 2, hx + 23, hy + 14, 46);
-    hg.addColorStop(0, 'rgba(79, 227, 255, 0.22)');
+    hg.addColorStop(0, 'rgba(79, 227, 255, ' + hgA.toFixed(2) + ')');
     hg.addColorStop(1, 'rgba(79, 227, 255, 0)');
     ctx.fillStyle = hg;
     ctx.fillRect(hx - 24, hy - 24, 94, 76);
@@ -861,19 +1060,23 @@ function drawFuturistic(ctx, worldW, floorY, H, byKind) {
     }
 
     // 2) الحيطة الذكية: بانل كبير داكن بشبكة وحالة
-    const swX = winX + 96;
-    const swY = floorY - 96;
+    const swX = winX + 196;
+    const swY = floorY - 104;
     px(ctx, swX - 2, swY - 2, 62, 44, '#0e1119');
-    px(ctx, swX, swY, 58, 40, '#131a26');
+    px(ctx, swX, swY, 58, 40, st >= 1 ? '#131a26' : '#0d0f16');
     for (let gx = 0; gx < 58; gx += 4) px(ctx, swX + gx, swY, 1, 40, 'rgba(79, 227, 255, 0.06)');
     for (let gy = 0; gy < 40; gy += 4) px(ctx, swX, swY + gy, 58, 1, 'rgba(79, 227, 255, 0.06)');
-    for (let i = 0; i < 5; i++) {
-        const bw = 6 + Math.floor(rnd() * 10);
-        px(ctx, swX + 5 + i * 10, swY + 26 - i, 3, 8 + i * 2, 'rgba(79, 227, 255, 0.45)');
-        px(ctx, swX + 5 + i * 10, swY + 26 - i, 3, 1, 'rgba(233, 251, 255, 0.8)');
+    if (st >= 2) {
+        for (let i = 0; i < 5; i++) {
+            px(ctx, swX + 5 + i * 10, swY + 26 - i, 3, 8 + i * 2, 'rgba(79, 227, 255, 0.45)');
+            px(ctx, swX + 5 + i * 10, swY + 26 - i, 3, 1, 'rgba(233, 251, 255, 0.8)');
+        }
+        px(ctx, swX + 4, swY + 34, 22, 2, 'rgba(255, 79, 163, 0.55)');
+        px(ctx, swX + 30, swY + 34, 14, 2, 'rgba(79, 227, 255, 0.45)');
+    } else if (st >= 1) {
+        px(ctx, swX + 5, swY + 32, 30, 2, 'rgba(79, 227, 255, 0.22)');
+        px(ctx, swX + 5, swY + 36, 16, 2, 'rgba(79, 227, 255, 0.16)');
     }
-    px(ctx, swX + 4, swY + 34, 22, 2, 'rgba(255, 79, 163, 0.55)');
-    px(ctx, swX + 30, swY + 34, 14, 2, 'rgba(79, 227, 255, 0.45)');
 
     // 3) أوضبة كبسولة: حرف مضيء على السرير
     px(ctx, bedX - 4, floorY - 26, 4, 22, 'rgba(79, 227, 255, 0.25)');
@@ -957,7 +1160,8 @@ function drawFuturistic(ctx, worldW, floorY, H, byKind) {
 // ---------- تفاصيل الحيطة والأرض ----------
 // شبكات تهوية، علب كابلات، ستيكرات، بقع، ومواسير صغيرة — عشان الكادر مليان في أي مكان.
 
-function drawSurfaceDetail(ctx, worldW, floorY, H) {
+function drawSurfaceDetail(ctx, worldW, floorY, H, stage) {
+    const st = stage | 0;
     const rnd = seeded(613);
     // شبكات تهوية متكررة
     for (let x = 90; x < worldW; x += 176) {
@@ -1017,6 +1221,7 @@ function drawSurfaceDetail(ctx, worldW, floorY, H) {
 }
 
 export function buildRoom(worldW, H, floorY, props, opts) {
+    const stage = Math.max(0, Math.min(2, (opts && opts.stage) | 0));
     const canvas = createBuffer(worldW, H);
     const raw = canvas.getContext('2d');
     raw.imageSmoothingEnabled = false;
@@ -1031,13 +1236,14 @@ export function buildRoom(worldW, H, floorY, props, opts) {
     drawCeiling(ctx, w, fy);
     drawFloor(ctx, w, fy, h);
     drawWallProps(ctx, fy);
-    drawSurfaceDetail(ctx, w, fy, h);
+    drawSurfaceDetail(ctx, w, fy, h, stage);
 
     const byKind = {};
     for (let i = 0; i < props.length; i++) byKind[props[i].kind] = props[i];
 
     // اللي على الحيطة
-    if (byKind.window) drawWindow(ctx, at(byKind.window.x), fy);
+    let windowRect = null;
+    if (byKind.window) windowRect = drawWindow(ctx, at(byKind.window.x), fy, stage);
     if (byKind.poster) drawPoster(ctx, at(byKind.poster.x), fy);
     if (byKind.shelf) drawShelf(ctx, at(byKind.shelf.x), fy);
     drawWallBits(ctx, fy);
@@ -1058,50 +1264,99 @@ export function buildRoom(worldW, H, floorY, props, opts) {
     }
     drawDoor(ctx, 1200, fy);
     drawLamp(ctx, 640, fy);
-    drawCyber(ctx, w, fy, h, byKind, !!(opts && opts.upgraded));
-    drawFuturistic(ctx, w, fy, h, byKind);
+    drawCyber(ctx, w, fy, h, byKind, stage);
+    drawFuturistic(ctx, w, fy, h, byKind, stage);
 
-    // طبقة الليل: نغيّم الأوضة، ونسيب بقع النور
+    // طبقة الليل: نغيّم الأوضة شوية بس، ونسيب بقع النور الحقيقي تنزل منها
     const light = createBuffer(worldW, H);
     const lctx = scaledCtx(light.getContext('2d'), ART);
-    lctx.fillStyle = 'rgba(8, 6, 14, 0.40)';
+    lctx.fillStyle = 'rgba(8, 6, 14, ' + (stage >= 2 ? 0.16 : (stage >= 1 ? 0.24 : 0.40)) + ')';
     lctx.fillRect(0, 0, w, h);
     lctx.globalCompositeOperation = 'destination-out';
     const holes = [
-        { x: 640, y: fy - 4, r: 120, a: 1 },
-        { x: byKind.tv ? at(byKind.tv.x) : 340, y: fy - 24, r: 86, a: 1 },
-        { x: byKind.window ? at(byKind.window.x) : 240, y: fy - 60, r: 92, a: 0.85 },
-        { x: byKind.desk ? at(byKind.desk.x) + 18 : 1048, y: fy - 30, r: 86, a: 1 },
-        { x: 1200, y: fy - 8, r: 48, a: 0.6 },
-        { x: 450, y: fy - 70, r: 54, a: 0.35 },
+        // لمبة المكتب: دايرة نور على الأرض
+        { x: byKind.desk ? at(byKind.desk.x) + 18 : 1048, y: fy - 18, r: 168, a: 1 },
+        // الشباك: أوسع بقعة نور في الأوضة
+        { x: byKind.window ? at(byKind.window.x) : 240, y: fy - 46, r: 230, a: 1 },
+        // التليفزيون
+        { x: byKind.tv ? at(byKind.tv.x) : 340, y: fy - 26, r: 128, a: 1 },
+        // التلاجة
+        { x: byKind.fridge ? at(byKind.fridge.x) : 770, y: fy - 30, r: 92, a: 0.9 },
+        // بانل السقف
+        { x: 590, y: 22, r: 150, a: 0.95 },
+        { x: 1010, y: 22, r: 150, a: 0.95 },
+        // النجفة
+        { x: 640, y: fy - 46, r: 120, a: 0.85 },
+        // الباب
+        { x: 1200, y: fy - 12, r: 78, a: 0.75 },
+        // السرير الكبسولة
+        { x: byKind.bed ? at(byKind.bed.x) + 24 : 90, y: fy - 22, r: 96, a: 0.6 },
+        // رف + جيتار
+        { x: byKind.shelf ? at(byKind.shelf.x) : 450, y: fy - 54, r: 70, a: 0.45 },
+        { x: byKind.guitar ? at(byKind.guitar.x) : 880, y: fy - 30, r: 74, a: 0.45 },
     ];
     for (let i = 0; i < holes.length; i++) {
         const h = holes[i];
-        const g = lctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, h.r);
+        const rr = h.r * (stage >= 2 ? 1.12 : (stage >= 1 ? 1.0 : 0.72));
+        const g = lctx.createRadialGradient(h.x, h.y, 2, h.x, h.y, rr);
         g.addColorStop(0, 'rgba(0, 0, 0, ' + h.a + ')');
-        g.addColorStop(0.5, 'rgba(0, 0, 0, ' + (h.a * 0.6).toFixed(2) + ')');
+        g.addColorStop(0.45, 'rgba(0, 0, 0, ' + (h.a * 0.72).toFixed(2) + ')');
         g.addColorStop(1, 'rgba(0, 0, 0, 0)');
         lctx.fillStyle = g;
-        lctx.fillRect(h.x - h.r, h.y - h.r, h.r * 2, h.r * 2);
+        lctx.fillRect(h.x - rr, h.y - rr, rr * 2, rr * 2);
     }
     lctx.globalCompositeOperation = 'source-over';
     raw.drawImage(light, 0, 0);
 
-    // دفا النور
+    // دفا النور: لمبة المكتب (برتقالي)، الشباك (أزرق بارد)، بانلات السقف (أبيض)
     ctx.globalCompositeOperation = 'lighter';
-    const warm = ctx.createRadialGradient(640, fy - 30, 8, 640, fy - 30, 140);
-    warm.addColorStop(0, 'rgba(255, 172, 92, 0.18)');
+    const lampX = byKind.desk ? at(byKind.desk.x) + 18 : 1048;
+    const warmA = stage >= 2 ? 0.34 : (stage >= 1 ? 0.28 : 0.16);
+    const warm = ctx.createRadialGradient(lampX, fy - 24, 8, lampX, fy - 24, 190);
+    warm.addColorStop(0, 'rgba(255, 172, 92, ' + warmA.toFixed(2) + ')');
+    warm.addColorStop(0.4, 'rgba(255, 150, 80, 0.12)');
     warm.addColorStop(1, 'rgba(255, 172, 92, 0)');
     ctx.fillStyle = warm;
-    ctx.fillRect(490, fy - 180, 300, 230);
-    const cool = ctx.createRadialGradient(340, fy - 24, 4, 340, fy - 24, 100);
-    cool.addColorStop(0, 'rgba(120, 190, 235, 0.14)');
+    ctx.fillRect(lampX - 200, fy - 210, 400, 260);
+
+    const winX2 = byKind.window ? at(byKind.window.x) : 240;
+    const coolA = stage >= 2 ? 0.34 : (stage >= 1 ? 0.28 : 0.16);
+    const cool = ctx.createRadialGradient(winX2, fy - 60, 10, winX2, fy - 60, 250);
+    cool.addColorStop(0, 'rgba(120, 190, 235, ' + coolA.toFixed(2) + ')');
+    cool.addColorStop(0.45, 'rgba(110, 170, 230, 0.12)');
     cool.addColorStop(1, 'rgba(120, 190, 235, 0)');
     ctx.fillStyle = cool;
-    ctx.fillRect(240, fy - 124, 200, 180);
+    ctx.fillRect(winX2 - 260, fy - 300, 520, 380);
+
+    // بانلات السقف بتنوّر لتحت (بس لما النور يكون شغال)
+    for (let i = 0; stage >= 1 && i < 2; i++) {
+        const cx = i === 0 ? 590 : 1010;
+        const coneA = stage >= 2 ? 0.24 : 0.18;
+        const g = ctx.createLinearGradient(0, 24, 0, fy - 20);
+        g.addColorStop(0, 'rgba(226, 238, 255, ' + coneA.toFixed(2) + ')');
+        g.addColorStop(1, 'rgba(226, 238, 255, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(cx - 66, 24);
+        ctx.lineTo(cx + 66, 24);
+        ctx.lineTo(cx + 104, fy - 16);
+        ctx.lineTo(cx - 104, fy - 16);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // نور التلاجة والتليفزيون
+    if (byKind.fridge) {
+        const fx = at(byKind.fridge.x);
+        const g = ctx.createRadialGradient(fx, fy - 40, 3, fx, fy - 40, 70);
+        g.addColorStop(0, 'rgba(150, 240, 230, 0.22)');
+        g.addColorStop(1, 'rgba(150, 240, 230, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(fx - 70, fy - 110, 140, 150);
+    }
     ctx.globalCompositeOperation = 'source-over';
 
-    return { canvas: canvas, tvRect: tvRect, floorY: floorY };
+    return { canvas: canvas, tvRect: tvRect, windowRect: windowRect, floorY: floorY };
 }
 
 // ---------- واجهة اللعبة ----------
