@@ -27,9 +27,24 @@ export function createScene1(hooks) {
     const sound = api.sound || function () {};
     const onEnd = api.onEnd || function () {};
     const data = SCENE1;
-    const t = data.tuning;
+    // مقاس الرسم الجديد: البكسل أصغر مرة ونص، فكل مكان في الأوضة بيتضرب في ART
+    const ART = 1.5;
+    const raw = data.tuning;
+    const t = Object.assign({}, raw, {
+        pixelWidth: raw.pixelWidth * ART,
+        pixelHeight: raw.pixelHeight * ART,
+        worldWidth: raw.worldWidth * ART,
+        doorX: raw.doorX * ART,
+        talkX: raw.talkX * ART,
+        walkSpeed: raw.walkSpeed * ART,
+        runSpeed: raw.runSpeed * ART,
+        salemSpeed: raw.salemSpeed * ART,
+        hitRange: raw.hitRange * ART,
+        lookRange: raw.lookRange * ART,
+    });
+    const props = data.props.map(function (p) { return Object.assign({}, p, { x: p.x * ART }); });
 
-    const arthur = api.player || { x: 1000, facing: 1, hp: t.hp, hurt: 0, down: false, phase: 0, moving: false };
+    const arthur = api.player || { x: Math.round(1000 * ART), facing: 1, hp: t.hp, hurt: 0, down: false, phase: 0, moving: false };
     const william = { x: t.doorX, facing: -1, down: false, gone: true, phase: 0, moving: false };
     const salem = { x: t.doorX, facing: -1, active: false, phase: 0, moving: false };
 
@@ -65,15 +80,15 @@ export function createScene1(hooks) {
     let lookTimer = 0;
 
     function ensureArt() {
-        if (!room) room = buildRoom(t.worldWidth, t.pixelHeight, floorY, data.props);
+        if (!room) room = buildRoom(t.worldWidth, t.pixelHeight, floorY, props);
         if (!buffer) buffer = createBuffer(t.pixelWidth, t.pixelHeight);
         if (!dust.length) {
             for (let i = 0; i < 26; i++) {
                 dust.push({
-                    x: 540 + Math.random() * 220,
-                    y: 60 + Math.random() * 100,
-                    vx: (Math.random() - 0.5) * 5,
-                    vy: 2 + Math.random() * 6,
+                    x: (540 + Math.random() * 220) * ART,
+                    y: (60 + Math.random() * 100) * ART,
+                    vx: (Math.random() - 0.5) * 5 * ART,
+                    vy: (2 + Math.random() * 6) * ART,
                     a: 0.10 + Math.random() * 0.25,
                     s: Math.random() > 0.7 ? 2 : 1,
                 });
@@ -93,8 +108,8 @@ export function createScene1(hooks) {
     function findNear() {
         let best = null;
         let bestD = t.lookRange;
-        for (let i = 0; i < data.props.length; i++) {
-            const prop = data.props[i];
+        for (let i = 0; i < props.length; i++) {
+            const prop = props[i];
             const d = Math.abs(prop.x - arthur.x);
             if (d < bestD) {
                 bestD = d;
@@ -186,8 +201,9 @@ export function createScene1(hooks) {
         }
 
         if (next === 'chase') {
-            arthur.x = t.doorX - 100;
+            arthur.x = t.doorX - 100 * ART;
             arthur.down = false;
+            arthur.downT = 0;
             chaseTime = 0;
             immune = 0;
             turns = 0;
@@ -338,6 +354,7 @@ export function createScene1(hooks) {
         }
 
         if (stage === 'down') {
+            arthur.downT = Math.min(1, (arthur.downT || 0) + dt / 1.1);
             const dx = arthur.x - salem.x;
             salem.x += (dx < 0 ? -1 : 1) * t.salemSpeed * 0.45 * dt;
             salem.moving = true;
@@ -353,8 +370,8 @@ export function createScene1(hooks) {
 
     function characterShadow(ctx, x, alpha) {
         ctx.fillStyle = 'rgba(6, 5, 10, ' + (alpha || 0.45) + ')';
-        ctx.fillRect(Math.round(x) - 7, floorY - 1, 14, 2);
-        ctx.fillRect(Math.round(x) - 5, floorY - 2, 10, 1);
+        ctx.fillRect(Math.round(x) - 11, floorY - 1, 22, 2);
+        ctx.fillRect(Math.round(x) - 8, floorY - 2, 16, 1);
     }
 
     function drawWorld(ctx, W, H) {
@@ -437,7 +454,7 @@ export function createScene1(hooks) {
 
         if (arthur.down) {
             characterShadow(ctx, sx(arthur.x), 0.4);
-            drawArthur(ctx, sx(arthur.x), floorY, { flip: arthur.facing < 0, down: true });
+            drawArthur(ctx, sx(arthur.x), floorY, { flip: arthur.facing < 0, down: true, downT: arthur.downT == null ? 1 : arthur.downT });
         } else {
             characterShadow(ctx, sx(arthur.x), 0.42);
             drawArthur(ctx, sx(arthur.x), floorY, {
@@ -494,7 +511,7 @@ export function createScene1(hooks) {
     function draw(ctx, view) {
         ensureArt();
         // عرض الشاشة الداخلية بيتظبط على نسبة الشاشة، عشان اللعبة تملا الشاشة من غير تمديد
-        const wantW = Math.max(320, Math.min(560, Math.round(t.pixelHeight * (view.width / Math.max(1, view.height)))));
+        const wantW = Math.max(480, Math.min(840, Math.round(t.pixelHeight * (view.width / Math.max(1, view.height)))));
         if (buffer.width !== wantW) buffer = createBuffer(wantW, t.pixelHeight);
         const buf = buffer;
         const bctx = buf.getContext('2d');
@@ -539,9 +556,10 @@ export function createScene1(hooks) {
 
     return {
         start() {
-            arthur.x = 1000;
+            arthur.x = Math.round(1000 * ART);
             arthur.facing = 1;
             arthur.hp = t.hp;
+            arthur.downT = 0;
             arthur.hurt = 0;
             arthur.down = false;
             arthur.moving = false;

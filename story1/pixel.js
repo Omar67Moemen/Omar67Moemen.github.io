@@ -4,6 +4,42 @@
 // الأوضة بترسم مرة واحدة على خلفية كبيرة، وكل فريم بناخد الجزء اللي الكاميرا شايفاه بس،
 // عشان يفضل 60 فريم على الموبايل.
 
+// مقاس الرسم: 1.5 يعني البكسل بقى أصغر مرة ونص، فبقى في مساحة لتفاصيل أكتر.
+// كل رسم الأوضة مكتوب بوحدات قديمة، وبنكبّره هنا مرة واحدة وقت الرسم.
+export const ART = 1.5;
+
+const SCALED_ARGS = {
+    fillRect: [0, 1, 2, 3], strokeRect: [0, 1, 2, 3], clearRect: [0, 1, 2, 3],
+    moveTo: [0, 1], lineTo: [0, 1], arc: [0, 1, 2], ellipse: [0, 1, 2, 3],
+    createLinearGradient: [0, 1, 2, 3], createRadialGradient: [0, 1, 2, 3, 4, 5],
+    drawImage: [1, 2],
+};
+
+function scaledCtx(ctx, k) {
+    return new Proxy(ctx, {
+        get: function (target, prop) {
+            const value = target[prop];
+            if (typeof value !== 'function') return value;
+            const idx = SCALED_ARGS[prop];
+            if (!idx) return value.bind(target);
+            return function () {
+                const args = Array.prototype.slice.call(arguments);
+                for (let i = 0; i < idx.length; i++) {
+                    const n = idx[i];
+                    if (typeof args[n] === 'number') args[n] = args[n] * k;
+                }
+                return value.apply(target, args);
+            };
+        },
+        set: function (target, prop, value) {
+            target[prop] = value;
+            return true;
+        },
+    });
+}
+
+export { drawArthur, drawWilliam, drawSalem } from './sprites.js';
+
 export const PALETTE = {
     k: '#0d0a12', K: '#171225', w: '#f4ece0', W: '#cfc6b8',
     s: '#e9b78d', S: '#cd8f66', d: '#9c6748', D: '#6f4630',
@@ -19,160 +55,6 @@ export const PALETTE = {
     p: '#6c4f7c', P: '#48335b',
     e: '#86d7ea', E: '#2f617b', o: '#ff9d3d',
 };
-
-// ---------- أجزاء الشخصيات ----------
-// الشخصية حوالي 40 بكسل طول: راس 10 + جسم 12 + رجلين 16، ودراعين على الجناب.
-// الحركة بتيجي من تبديل الرجلين والدراعين، فالمشي يبقى ناعم.
-
-const A_HEAD = [
-    '.hhhhhhhh...',
-    'hhhhhhhhhh..',
-    'hhhsssshh...',
-    'hhsssssshh..',
-    '.hssssssh...',
-    '.hwskswsh...',
-    '.hssssssh...',
-    '.hsssddsh...',
-    '..sSSSSs....',
-    '...dddd.....',
-    '....ss......',
-];
-const A_HEAD_BLINK = A_HEAD.slice(0, 5).concat(['.hssssssh...']).concat(A_HEAD.slice(6));
-
-const A_TORSO = [
-    '..bbbbbb....',
-    '.bbbbbbbb...',
-    '.bbbbbbbb...',
-    'bbbbbbbbbb..',
-    'bbbbbbbbbb..',
-    'bBbbbbbbBb..',
-    'bBbbbbbbBb..',
-    'bBBBBBBBBb..',
-    '.BBBBBBBB...',
-    '.BBBBBBBB...',
-    '..BBBBBB....',
-    '..BBBBBB....',
-    '..BBBBBB....',
-];
-
-const A_ARM_FWD = ['.bb', '.bb', '.bb', '.bb', '.bb', '.BB', '.BB', '.SS', '.ss', '.dd', '...'];
-const A_ARM_BACK = ['.cc', '.cc', '.cc', '.cc', '.cc', '.cc', '.cc', '.SS', '.ss', '.dd', '...'];
-
-const A_LEGS_STAND = [
-    '..JJJ.JJJ...',
-    '..JJJ.JJJ...',
-    '..JJJ.JJJ...',
-    '..JJJ.JJJ...',
-    '..JJJ.JJJ...',
-    '..JJJ.JJJ...',
-    '..JJJ.JJJ...',
-    '..JJJ.JJJ...',
-    '..JJJ.JJJ...',
-    '..jjj.jjj...',
-    '..jjj.jjj...',
-    '.kkkk.kkkk..',
-    '.kkkk.kkkk..',
-];
-const A_LEGS_A = [
-    '..JJJ.JJJ...',
-    '.JJJ...JJJ..',
-    '.JJJ...JJJ..',
-    'JJJ.....JJJ.',
-    'JJJ.....JJJ.',
-    'JJJ.....JJJ.',
-    'JJJ.....JJJ.',
-    'JJJ.....JJJ.',
-    'JJJ.....JJJ.',
-    'jjj.....jjj.',
-    'jjj.....jjj.',
-    'kkkk...kkkk.',
-    'kkkk...kkkk.',
-];
-const A_LEGS_B = [
-    '..JJJ.JJJ...',
-    '..JJJ.JJJ...',
-    '...JJJJJ....',
-    '...JJJJJ....',
-    '...JJJJJ....',
-    '...JJJJJ....',
-    '...JJJJJ....',
-    '...JJJJJ....',
-    '...JJJJJ....',
-    '...jjjjj....',
-    '...jjjjj....',
-    '..kkkkkkk...',
-    '..kkkkkkk...',
-];
-
-// ويليام: أطول شوية، قميص فاتح، وشعره أبيض
-const W_HEAD = [
-    '.wwwwwwwww..',
-    'wwwwwwwwww..',
-    'wwwssssww...',
-    'wwssssssww..',
-    '.wssssssw...',
-    '.wskssksw...',
-    '.wssssssw...',
-    '.wssSSssw...',
-    '..sSSSSs....',
-    '...dddd.....',
-    '....ss......',
-];
-const W_TORSO = [
-    '..wwwwww....',
-    '.wwwwwwww...',
-    '.wwwwwwww...',
-    'wwwwwwwwww..',
-    'wwwwwwwwww..',
-    'wWwwwwwwWw..',
-    'wWwwwwwwWw..',
-    'wWWWWWWWWw..',
-    '.WWWWWWWW...',
-    '.WWWWWWWW...',
-    '..WWWWWW....',
-    '..WWWWWW....',
-    '..WWWWWW....',
-];
-const W_ARM_FWD = ['.ww', '.ww', '.ww', '.ww', '.ww', '.WW', '.WW', '.SS', '.ss', '.dd', '...'];
-const W_ARM_BACK = ['.PP', '.PP', '.PP', '.PP', '.PP', '.PP', '.PP', '.SS', '.ss', '.dd', '...'];
-const W_LEGS_STAND = A_LEGS_STAND.map(function (r) { return r.replace(/J/g, 'P').replace(/j/g, 'p'); });
-const W_LEGS_A = A_LEGS_A.map(function (r) { return r.replace(/J/g, 'P').replace(/j/g, 'p'); });
-const W_LEGS_B = A_LEGS_B.map(function (r) { return r.replace(/J/g, 'P').replace(/j/g, 'p'); });
-
-// سالم: أندرويد معدني بعين حمرا
-const S_HEAD = [
-    '.mmmmmmmm...',
-    'mMMMMMMMMm..',
-    'mMmmmmmmMm..',
-    'mMmmmmmmMm..',
-    '.mmmmmmmm...',
-    '.mMrMMrMm...',
-    '.mmmmmmmm...',
-    '.mMMMMMMm...',
-    '..nnnnnn....',
-    '...kkkk.....',
-    '....nn......',
-];
-const S_TORSO = [
-    '..mmmmmm....',
-    '.mMMMMMMm...',
-    '.mmmmmmmm...',
-    'mMmmmmmmMm..',
-    'mMmnMMnMMm..',
-    'mMmnMMnMMm..',
-    'mMMMMMMMm...',
-    '.MMMMMMM....',
-    '.MMMMMMM....',
-    '..MMMMM.....',
-    '..MMMMM.....',
-    '..MMMMM.....',
-    '..MMMMM.....',
-];
-const S_ARM_FWD = ['.mm', '.mm', '.mm', '.mm', '.mm', '.MM', '.MM', '.MM', '.nn', '.nn', '...'];
-const S_ARM_BACK = ['.nn', '.nn', '.nn', '.nn', '.nn', '.nn', '.nn', '.nn', '.nn', '.nn', '...'];
-const S_LEGS_STAND = A_LEGS_STAND.map(function (r) { return r.replace(/J/g, 'n').replace(/j/g, 'M'); });
-const S_LEGS_A = A_LEGS_A.map(function (r) { return r.replace(/J/g, 'n').replace(/j/g, 'M'); });
-const S_LEGS_B = A_LEGS_B.map(function (r) { return r.replace(/J/g, 'n').replace(/j/g, 'M'); });
 
 // ---------- أدوات الرسم ----------
 
@@ -199,76 +81,6 @@ export function drawMap(ctx, rows, x, y, flip) {
             ctx.fillRect(flip ? px + (line.length - 1 - col) : px + col, py + row, 1, 1);
         }
     }
-}
-
-// تركيب الشخصية: راس + جسم + رجلين + دراعين، مع حركة مشي ونَفَس
-function drawCharacter(ctx, x, floorY, parts, opts) {
-    const o = opts || {};
-    const flip = !!o.flip;
-    const phase = o.phase || 0;
-    const moving = !!o.moving;
-    const step = moving ? Math.sin(phase * Math.PI * 2) : 0;
-    const bob = moving ? (Math.abs(Math.cos(phase * Math.PI * 2)) > 0.72 ? 1 : 0) : (o.breathe ? 1 : 0);
-    const legs = moving ? (step > 0.4 ? parts.legsA : (step < -0.4 ? parts.legsB : parts.legsStand)) : parts.legsStand;
-    const armFwd = moving ? (step > 0 ? parts.armFwd : parts.armBack) : parts.armBack;
-    const armBack = moving ? (step > 0 ? parts.armBack : parts.armFwd) : parts.armFwd;
-    const armLift = moving ? (step > 0.4 ? -1 : (step < -0.4 ? 1 : 0)) : 0;
-
-    const legsH = parts.legsStand.length;
-    const torsoH = parts.torso.length;
-    const headH = parts.head.length;
-    const legsY = Math.round(floorY - legsH + 1);
-    const torsoY = legsY - torsoH + 2;
-    const headY = torsoY - headH + 2 - bob;
-    const baseX = Math.round(x - 6);
-
-    if (o.down) {
-        // واقع على الأرض، جسمه ممدود ناحية الشمال
-        ctx.save();
-        ctx.translate(Math.round(x) + 8, Math.round(floorY) - 3);
-        ctx.rotate(-Math.PI / 2);
-        drawMap(ctx, parts.legsStand, -6, -legsH, flip);
-        drawMap(ctx, parts.torso, -6, -legsH - torsoH + 2, flip);
-        drawMap(ctx, parts.head, -6, -legsH - torsoH - headH + 4, flip);
-        ctx.restore();
-        return;
-    }
-
-    drawMap(ctx, armBack, baseX - 1, torsoY + 2 + armLift, flip);
-    drawMap(ctx, legs, baseX, legsY, flip);
-    drawMap(ctx, parts.torso, baseX, torsoY, flip);
-    drawMap(ctx, armFwd, baseX + 9, torsoY + 2 - armLift, flip);
-    drawMap(ctx, parts.head, baseX, headY, flip);
-}
-
-export function drawArthur(ctx, x, floorY, opts) {
-    const o = opts || {};
-    drawCharacter(ctx, x, floorY, {
-        head: o.blink ? A_HEAD_BLINK : A_HEAD, torso: A_TORSO,
-        armFwd: A_ARM_FWD, armBack: A_ARM_BACK,
-        legsStand: A_LEGS_STAND, legsA: A_LEGS_A, legsB: A_LEGS_B,
-    }, o);
-}
-
-export function drawWilliam(ctx, x, floorY, opts) {
-    drawCharacter(ctx, x, floorY, {
-        head: W_HEAD, torso: W_TORSO,
-        armFwd: W_ARM_FWD, armBack: W_ARM_BACK,
-        legsStand: W_LEGS_STAND, legsA: W_LEGS_A, legsB: W_LEGS_B,
-    }, opts || {});
-}
-
-export function drawSalem(ctx, x, floorY, opts) {
-    const o = opts || {};
-    drawCharacter(ctx, x, floorY, {
-        head: S_HEAD, torso: S_TORSO,
-        armFwd: S_ARM_FWD, armBack: S_ARM_BACK,
-        legsStand: S_LEGS_STAND, legsA: S_LEGS_A, legsB: S_LEGS_B,
-    }, o);
-    // عين سالم الحمرا بتلمع
-    ctx.fillStyle = 'rgba(232, 67, 63, 0.22)';
-    ctx.fillRect(Math.round(x) - 3, Math.round(floorY) - 34, 6, 1);
-    ctx.fillRect(Math.round(x) - 2, Math.round(floorY) - 35, 4, 1);
 }
 
 // تكبير الشاشة الصغيرة على الشاشة من غير تنعيم
@@ -854,54 +666,185 @@ export function drawTVScreen(ctx, rect, time) {
     px(ctx, left + 1, top, 1, height, 'rgba(255, 255, 255, 0.07)');
 }
 
+
+// ---------- أجواء سايبر بانك ----------
+// نيون على الحيطة، بخار، كابلات، وانعكاسات على البلاط المبلول.
+// كله مبني على نفس البالِت الغامق، فالجو يفضل رعب مش نيون فاتح.
+
+const NEON = { pink: '#ff4fa3', cyan: '#4fe3ff', amber: '#ffb347', violet: '#a06bff' };
+
+function neonBar(ctx, x, y, w, h, color, strength) {
+    const k = strength == null ? 1 : strength;
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(x + w / 2, y + h / 2, 1, x + w / 2, y + h / 2, Math.max(w, h) * 2.2);
+    g.addColorStop(0, color + '');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.globalAlpha = 0.42 * k;
+    ctx.fillStyle = g;
+    ctx.fillRect(x - w * 2, y - h * 3, w * 5, h * 7);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    px(ctx, x, y, w, h, color);
+    px(ctx, x, y, w, Math.max(1, h * 0.35), '#ffffff');
+}
+
+function drawCyber(ctx, worldW, floorY, H, byKind) {
+    const rnd = seeded(91);
+    const doorX = 1200;
+    const deskX = byKind.desk ? byKind.desk.x : 1030;
+    const winX = byKind.window ? byKind.window.x : 240;
+
+    // كابلات على السقف وعلى الحيطة
+    for (let i = 0; i < 9; i++) {
+        const x0 = Math.floor(rnd() * worldW);
+        const len = 30 + Math.floor(rnd() * 90);
+        const sag = 4 + Math.floor(rnd() * 8);
+        for (let j = 0; j < len; j += 1) {
+            const yy = 6 + Math.round(Math.sin((j / len) * Math.PI) * sag);
+            px(ctx, x0 + j, yy, 1, 1, i % 3 === 0 ? '#2a2434' : '#1d1826');
+        }
+    }
+    // كابل نازل من السقف لحد المكتب
+    for (let j = 0; j < 60; j += 1) {
+        const yy = 8 + j;
+        const xx = deskX + 22 + Math.round(Math.sin(j * 0.08) * 3);
+        px(ctx, xx, yy, 1, 1, '#241e2e');
+        px(ctx, xx + 1, yy, 1, 1, '#100c16');
+    }
+
+    // نيون أحمر فوق الباب
+    neonBar(ctx, doorX - 16, floorY - 92, 32, 3, NEON.pink, 1.1);
+    px(ctx, doorX - 18, floorY - 95, 36, 2, '#1a1420');
+    // نيون سايان صغير تحت الرف
+    if (byKind.shelf) neonBar(ctx, byKind.shelf.x - 18, floorY - 58, 26, 2, NEON.cyan, 0.9);
+    // شريط نيون على الحيطة فوق المكتب
+    neonBar(ctx, deskX - 26, floorY - 78, 44, 2, NEON.violet, 0.8);
+
+    // لوحة نيون معلقة (لافتة عمودية) جنب الباب
+    const signX = doorX - 58;
+    const signY = floorY - 78;
+    px(ctx, signX - 1, signY - 1, 13, 34, '#120e1a');
+    px(ctx, signX, signY, 11, 32, '#1b1526');
+    for (let i = 0; i < 5; i++) {
+        px(ctx, signX + 2, signY + 3 + i * 6, 7, 3, i % 2 === 0 ? NEON.cyan : NEON.pink);
+    }
+    neonBar(ctx, signX + 4, signY + 2, 3, 26, NEON.cyan, 0.5);
+
+    // شباك: مدينة نيون في الضلمة + مطر
+    for (let i = 0; i < 26; i++) {
+        const wx = winX - 22 + Math.floor(rnd() * 44);
+        const wy = floorY - 82 + Math.floor(rnd() * 40);
+        px(ctx, wx, wy, 1, 1, rnd() > 0.5 ? 'rgba(79, 227, 255, 0.55)' : 'rgba(255, 79, 163, 0.45)');
+    }
+    for (let i = 0; i < 40; i++) {
+        const wx = winX - 24 + Math.floor(rnd() * 48);
+        const wy = floorY - 84 + Math.floor(rnd() * 44);
+        px(ctx, wx, wy, 1, 2 + Math.floor(rnd() * 3), 'rgba(180, 220, 255, 0.10)');
+    }
+
+    // بخار قريب من الأرض
+    const haze = ctx.createLinearGradient(0, floorY - 26, 0, floorY + 10);
+    haze.addColorStop(0, 'rgba(120, 190, 235, 0)');
+    haze.addColorStop(0.55, 'rgba(120, 190, 235, 0.055)');
+    haze.addColorStop(1, 'rgba(120, 190, 235, 0)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, floorY - 26, worldW, 36);
+
+    // انعكاس النيون على البلاط المبلول
+    ctx.globalCompositeOperation = 'lighter';
+    const pools = [
+        { x: doorX, c: 'rgba(255, 79, 163, ', w: 26 },
+        { x: deskX - 4, c: 'rgba(160, 107, 255, ', w: 30 },
+        { x: signX + 6, c: 'rgba(79, 227, 255, ', w: 16 },
+        { x: winX, c: 'rgba(120, 190, 235, ', w: 34 },
+    ];
+    for (let i = 0; i < pools.length; i++) {
+        const p = pools[i];
+        for (let y = 0; y < 22; y += 1) {
+            const a = 0.26 * (1 - y / 22);
+            const wob = Math.round(Math.sin((y + i * 3) * 0.9) * 1.5);
+            px(ctx, p.x - p.w / 2 + wob, floorY + y, p.w, 1, p.c + a.toFixed(3) + ')');
+        }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    // شريط نيون طويل على حرف الوزرة
+    for (let x = 0; x < worldW; x += 1) {
+        const on = (Math.sin(x * 0.031) > -0.55) ? 1 : 0;
+        if (!on) continue;
+        px(ctx, x, floorY - 41, 1, 1, 'rgba(79, 227, 255, 0.30)');
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    const stripGlow = ctx.createLinearGradient(0, floorY - 44, 0, floorY - 36);
+    stripGlow.addColorStop(0, 'rgba(79, 227, 255, 0)');
+    stripGlow.addColorStop(0.5, 'rgba(79, 227, 255, 0.10)');
+    stripGlow.addColorStop(1, 'rgba(79, 227, 255, 0)');
+    ctx.fillStyle = stripGlow;
+    ctx.fillRect(0, floorY - 44, worldW, 8);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // لمبات صغيرة على المكتب (راوتر)
+    for (let i = 0; i < 3; i++) {
+        px(ctx, deskX + 26 + i * 3, floorY - 40, 1, 1, i === 1 ? NEON.cyan : NEON.amber);
+    }
+}
+
 export function buildRoom(worldW, H, floorY, props) {
     const canvas = createBuffer(worldW, H);
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
+    const raw = canvas.getContext('2d');
+    raw.imageSmoothingEnabled = false;
+    // كل رسم الأوضة مكتوب بوحدات قديمة، والـ proxy ده بيكبّرها للبكسل الجديد
+    const ctx = scaledCtx(raw, ART);
+    const w = worldW / ART;
+    const h = H / ART;
+    const fy = floorY / ART;
+    const at = function (v) { return v / ART; };
 
-    drawWall(ctx, worldW, floorY);
-    drawCeiling(ctx, worldW, floorY);
-    drawFloor(ctx, worldW, floorY, H);
-    drawWallProps(ctx, floorY);
+    drawWall(ctx, w, fy);
+    drawCeiling(ctx, w, fy);
+    drawFloor(ctx, w, fy, h);
+    drawWallProps(ctx, fy);
 
     const byKind = {};
     for (let i = 0; i < props.length; i++) byKind[props[i].kind] = props[i];
 
     // اللي على الحيطة
-    if (byKind.window) drawWindow(ctx, byKind.window.x, floorY);
-    if (byKind.poster) drawPoster(ctx, byKind.poster.x, floorY);
-    if (byKind.shelf) drawShelf(ctx, byKind.shelf.x, floorY);
-    drawWallBits(ctx, floorY);
+    if (byKind.window) drawWindow(ctx, at(byKind.window.x), fy);
+    if (byKind.poster) drawPoster(ctx, at(byKind.poster.x), fy);
+    if (byKind.shelf) drawShelf(ctx, at(byKind.shelf.x), fy);
+    drawWallBits(ctx, fy);
 
     // اللي على الأرض
-    drawRug(ctx, 640, floorY, H);
-    if (byKind.bed) drawBed(ctx, byKind.bed.x, floorY);
-    if (byKind.sink) drawSink(ctx, byKind.sink.x, floorY);
-    if (byKind.fridge) drawFridge(ctx, byKind.fridge.x, floorY);
-    if (byKind.plant) drawPlant(ctx, byKind.plant.x, floorY);
-    if (byKind.guitar) drawGuitar(ctx, byKind.guitar.x, floorY);
-    if (byKind.desk) drawDesk(ctx, byKind.desk.x, floorY);
+    drawRug(ctx, 640, fy, h);
+    if (byKind.bed) drawBed(ctx, at(byKind.bed.x), fy);
+    if (byKind.sink) drawSink(ctx, at(byKind.sink.x), fy);
+    if (byKind.fridge) drawFridge(ctx, at(byKind.fridge.x), fy);
+    if (byKind.plant) drawPlant(ctx, at(byKind.plant.x), fy);
+    if (byKind.guitar) drawGuitar(ctx, at(byKind.guitar.x), fy);
+    if (byKind.desk) drawDesk(ctx, at(byKind.desk.x), fy);
     let tvRect = null;
     if (byKind.tv) {
-        drawTVStand(ctx, byKind.tv.x, floorY);
-        tvRect = drawTVBody(ctx, byKind.tv.x, floorY);
+        drawTVStand(ctx, at(byKind.tv.x), fy);
+        const r0 = drawTVBody(ctx, at(byKind.tv.x), fy);
+        tvRect = { left: r0.left * ART, top: r0.top * ART, width: r0.width * ART, height: r0.height * ART };
     }
-    drawDoor(ctx, 1200, floorY);
-    drawLamp(ctx, 640, floorY);
+    drawDoor(ctx, 1200, fy);
+    drawLamp(ctx, 640, fy);
+    drawCyber(ctx, w, fy, h, byKind);
 
     // طبقة الليل: نغيّم الأوضة، ونسيب بقع النور
     const light = createBuffer(worldW, H);
-    const lctx = light.getContext('2d');
+    const lctx = scaledCtx(light.getContext('2d'), ART);
     lctx.fillStyle = 'rgba(8, 6, 14, 0.40)';
-    lctx.fillRect(0, 0, worldW, H);
+    lctx.fillRect(0, 0, w, h);
     lctx.globalCompositeOperation = 'destination-out';
     const holes = [
-        { x: 640, y: floorY - 4, r: 120, a: 1 },
-        { x: byKind.tv ? byKind.tv.x : 340, y: floorY - 24, r: 86, a: 1 },
-        { x: byKind.window ? byKind.window.x : 240, y: floorY - 60, r: 92, a: 0.85 },
-        { x: byKind.desk ? byKind.desk.x + 18 : 1048, y: floorY - 30, r: 86, a: 1 },
-        { x: 1200, y: floorY - 8, r: 48, a: 0.6 },
-        { x: 450, y: floorY - 70, r: 54, a: 0.35 },
+        { x: 640, y: fy - 4, r: 120, a: 1 },
+        { x: byKind.tv ? at(byKind.tv.x) : 340, y: fy - 24, r: 86, a: 1 },
+        { x: byKind.window ? at(byKind.window.x) : 240, y: fy - 60, r: 92, a: 0.85 },
+        { x: byKind.desk ? at(byKind.desk.x) + 18 : 1048, y: fy - 30, r: 86, a: 1 },
+        { x: 1200, y: fy - 8, r: 48, a: 0.6 },
+        { x: 450, y: fy - 70, r: 54, a: 0.35 },
     ];
     for (let i = 0; i < holes.length; i++) {
         const h = holes[i];
@@ -913,20 +856,20 @@ export function buildRoom(worldW, H, floorY, props) {
         lctx.fillRect(h.x - h.r, h.y - h.r, h.r * 2, h.r * 2);
     }
     lctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(light, 0, 0);
+    raw.drawImage(light, 0, 0);
 
     // دفا النور
     ctx.globalCompositeOperation = 'lighter';
-    const warm = ctx.createRadialGradient(640, floorY - 30, 8, 640, floorY - 30, 140);
+    const warm = ctx.createRadialGradient(640, fy - 30, 8, 640, fy - 30, 140);
     warm.addColorStop(0, 'rgba(255, 172, 92, 0.18)');
     warm.addColorStop(1, 'rgba(255, 172, 92, 0)');
     ctx.fillStyle = warm;
-    ctx.fillRect(490, floorY - 180, 300, 230);
-    const cool = ctx.createRadialGradient(340, floorY - 24, 4, 340, floorY - 24, 100);
+    ctx.fillRect(490, fy - 180, 300, 230);
+    const cool = ctx.createRadialGradient(340, fy - 24, 4, 340, fy - 24, 100);
     cool.addColorStop(0, 'rgba(120, 190, 235, 0.14)');
     cool.addColorStop(1, 'rgba(120, 190, 235, 0)');
     ctx.fillStyle = cool;
-    ctx.fillRect(240, floorY - 124, 200, 180);
+    ctx.fillRect(240, fy - 124, 200, 180);
     ctx.globalCompositeOperation = 'source-over';
 
     return { canvas: canvas, tvRect: tvRect, floorY: floorY };
