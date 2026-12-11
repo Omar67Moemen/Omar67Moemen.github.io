@@ -1,8 +1,10 @@
 // main.js
-// ربط المشهد بالصفحة: مقاس بالعرض، قفل الاتجاه، الأزرار، والـ loop.
+// ربط اللعبة بالصفحة: اللوبي، المقاس، قفل الاتجاه، الأزرار، والـ loop.
 // ده ملف كامل. بيتحط جنب مجلد story1، مش جوه كود تاني.
 
 import { createScene1 } from './story1/scene1.js';
+import { setSlot } from './story1/progress.js';
+import { createLobby } from './story1/lobby.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -66,6 +68,8 @@ hold('btn-action', 'action');
 
 // 4) الكيبورد للكمبيوتر
 window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { backToLobby(); return; }
+    if (!scene) return;
     if (e.key === 'ArrowLeft' || e.key === 'a') input.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd') input.right = true;
     if (e.key === ' ' || e.key === 'Enter') { input.action = true; scene.advance(); }
@@ -82,14 +86,36 @@ function playSound(name) {
 }
 
 // 6) المشهد والـ loop
-const scene = createScene1({
-    input: input,
-    sound: playSound,
-    onEnd: function (next) {
-        // هنا تبدأوا المشهد التاني
-        console.log('خلص المشهد الأول، اللي بعده: ' + next.scene);
-    },
-});
+let scene = null;
+
+function startGame(slot) {
+    setSlot(slot);
+    input.left = false;
+    input.right = false;
+    input.action = false;
+    scene = createScene1({
+        input: input,
+        sound: playSound,
+        onEnd: function (next) {
+            // المشهد الأول خلص: نرجع للوبي والتقدم محفوظ
+            backToLobby();
+        },
+    });
+    scene.start();
+    last = performance.now();
+}
+
+function backToLobby() {
+    scene = null;
+    input.left = false;
+    input.right = false;
+    input.action = false;
+    lobby.show();
+}
+
+const lobby = createLobby({ onStart: startGame });
+
+document.getElementById('btn-menu').addEventListener('click', backToLobby);
 
 // دوسة على الشاشة بتكمّل الحوار، وأول دوسة بتقفل الاتجاه بالعرض
 canvas.addEventListener('pointerdown', function () {
@@ -101,10 +127,11 @@ let last = performance.now();
 function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);   // سقف عشان لو التاب اتقفل
     last = now;
-    scene.update(dt);
-    scene.draw(ctx, view);
+    if (scene) {
+        scene.update(dt);
+        scene.draw(ctx, view);
+    }
     requestAnimationFrame(frame);
 }
 
-scene.start();
 requestAnimationFrame(frame);
