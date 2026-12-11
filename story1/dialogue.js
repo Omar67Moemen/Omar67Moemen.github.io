@@ -98,7 +98,8 @@ export function createDialogue(options) {
             // مقاس الخط حسب الشاشة، وبعده نقيس السطور ونكبّر الصندوق على قدها
             const size = Math.round(Math.max(15, Math.min(21, view.height * 0.034)));
             const lineH = size + 11;
-            const boxW = Math.min(view.width - 20, 760);
+            // نضيّق الصندوق عن الأزرار اللي في الأركان عشان الكلام ما ييجيش تحتها
+            const boxW = Math.max(300, Math.min(view.width - 220, 760));
 
             ctx.save();
             ctx.direction = 'rtl';
@@ -114,7 +115,7 @@ export function createDialogue(options) {
             const hintH = showHint ? 18 : 0;
             const boxH = pad + rows.length * lineH + hintH + pad - 4;
             const boxX = (view.width - boxW) / 2;
-            const boxY = view.height - boxH - 88;   // فوق صف الأزرار
+            const boxY = view.height - boxH - 14;   // تحت خالص، بين الأزرار
 
             pixelPanel(ctx, boxX, boxY, boxW, boxH, {
                 fill: 'rgba(14, 11, 22, 0.94)',
