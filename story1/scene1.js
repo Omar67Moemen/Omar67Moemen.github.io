@@ -60,7 +60,8 @@ export function createScene1(hooks) {
     let banner = null;
     let bannerT = 0;
 
-    const arthur = api.player || { x: Math.round(1000 * ART), facing: 1, hp: t.hp, hurt: 0, down: false, phase: 0, moving: false, y: 0, vy: 0, air: false, hitT: 0, hitCd: 0 };
+    const SPAWN_X = 310;   // آرثر بيبدأ جنب الشباك عشان مدينة 2040 تبان من أول كادر
+    const arthur = api.player || { x: Math.round(SPAWN_X * ART), facing: 1, hp: t.hp, hurt: 0, down: false, phase: 0, moving: false, y: 0, vy: 0, air: false, hitT: 0, hitCd: 0 };
     const william = { x: t.doorX, facing: -1, down: false, gone: true, phase: 0, moving: false };
     const salem = { x: t.doorX, facing: -1, active: false, phase: 0, moving: false };
 
@@ -775,7 +776,7 @@ export function createScene1(hooks) {
 
     return {
         start() {
-            arthur.x = Math.round(1000 * ART);
+            arthur.x = Math.round(SPAWN_X * ART);
             arthur.facing = 1;
             arthur.hp = t.hp;
             arthur.downT = 0;
