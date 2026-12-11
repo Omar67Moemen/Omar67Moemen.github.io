@@ -12,15 +12,15 @@
 //   // لما اللاعب يدوس على الشاشة أو المسافة:
 //   scene.advance();
 
-import { SCENE1 } from './data.js?v=12';
-import { loadProgress, saveProgress } from './progress.js?v=12';
-import { createDialogue } from './dialogue.js?v=12';
-import { createTriggers } from './triggers.js?v=12';
-import { createTutorial } from './tutorial.js?v=12';
+import { SCENE1 } from './data.js?v=13';
+import { loadProgress, saveProgress } from './progress.js?v=13';
+import { createDialogue } from './dialogue.js?v=13';
+import { createTriggers } from './triggers.js?v=13';
+import { createTutorial } from './tutorial.js?v=13';
 import {
     PALETTE, buildRoom, ROOM_K, createBuffer, blit, drawArthur, drawWilliam, drawSalem, drawWindowView,
     drawTVScreen, drawHearts, pixelPanel,
-} from './pixel.js?v=12';
+} from './pixel.js?v=13';
 
 export function createScene1(hooks) {
     const api = hooks || {};
