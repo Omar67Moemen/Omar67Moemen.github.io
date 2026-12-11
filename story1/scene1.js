@@ -12,15 +12,15 @@
 //   // لما اللاعب يدوس على الشاشة أو المسافة:
 //   scene.advance();
 
-import { SCENE1 } from './data.js?v=11';
-import { loadProgress, saveProgress } from './progress.js?v=11';
-import { createDialogue } from './dialogue.js?v=11';
-import { createTriggers } from './triggers.js?v=11';
-import { createTutorial } from './tutorial.js?v=11';
+import { SCENE1 } from './data.js?v=12';
+import { loadProgress, saveProgress } from './progress.js?v=12';
+import { createDialogue } from './dialogue.js?v=12';
+import { createTriggers } from './triggers.js?v=12';
+import { createTutorial } from './tutorial.js?v=12';
 import {
-    PALETTE, buildRoom, createBuffer, blit, drawArthur, drawWilliam, drawSalem, drawWindowView,
+    PALETTE, buildRoom, ROOM_K, createBuffer, blit, drawArthur, drawWilliam, drawSalem, drawWindowView,
     drawTVScreen, drawHearts, pixelPanel,
-} from './pixel.js?v=11';
+} from './pixel.js?v=12';
 
 export function createScene1(hooks) {
     const api = hooks || {};
@@ -667,10 +667,9 @@ export function createScene1(hooks) {
     }
 
     function drawWorld(ctx, W, H) {
-        const sx = function (x) { return x - camX; };
+        const sx = function (x) { return x; };
 
-        // خلفية الأوضة: الجزء اللي الكاميرا شايفاه بس
-        ctx.drawImage(room.canvas, camX, 0, W, H, 0, 0, W, H);
+        // خلفية الأوضة بترسم قبل كده على الشاشة نفسها (شوف draw)
 
         // الشباك: مدينة 2040 بتتحرك جوه الزجاج
         if (room.windowRect) {
@@ -904,23 +903,27 @@ export function createScene1(hooks) {
 
     function draw(ctx, view) {
         ensureArt();
-        // عرض الشاشة الداخلية بيتظبط على نسبة الشاشة، عشان اللعبة تملا الشاشة من غير تمديد
-        const wantW = Math.max(480, Math.min(840, Math.round(t.pixelHeight * (view.width / Math.max(1, view.height)))));
-        if (buffer.width !== wantW) buffer = createBuffer(wantW, t.pixelHeight);
-        const buf = buffer;
-        const bctx = buf.getContext('2d');
-        bctx.imageSmoothingEnabled = false;
+        // مقياس الشاشة: كام بكسل شاشة لكل وحدة في الأوضة. الأوضة بترسم على الشاشة نفسها،
+        // مش في بيكسل صغير يتكبّر بعدين، فدقتها زي دقة الشخصيات بالظبط.
+        const S = Math.max(0.2, view.height / t.pixelHeight);
+        let visW = view.width / S;
+        if (visW > t.worldWidth) visW = t.worldWidth;
+        camX = Math.max(0, Math.min(t.worldWidth - visW, arthur.x - visW / 2));
 
-        camX = Math.max(0, Math.min(t.worldWidth - buf.width, Math.round(arthur.x - buf.width / 2)));
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(room.canvas, camX * ROOM_K, 0, visW * ROOM_K, t.pixelHeight * ROOM_K, 0, 0, view.width, view.height);
+        ctx.imageSmoothingEnabled = false;
 
-        bctx.save();
+        ctx.save();
         if (shake > 0) {
-            bctx.translate(Math.round((Math.random() - 0.5) * 4 * shake), Math.round((Math.random() - 0.5) * 3 * shake));
+            ctx.translate((Math.random() - 0.5) * 4 * shake, (Math.random() - 0.5) * 3 * shake);
         }
-        drawWorld(bctx, buf.width, buf.height);
-        bctx.restore();
+        ctx.scale(S, S);
+        ctx.translate(-camX, 0);
+        drawWorld(ctx, visW, t.pixelHeight);
+        ctx.restore();
 
-        const info = blit(ctx, buf, view);
+        const info = { x: 0, y: 0, width: view.width, height: view.height, scale: S };
 
         // الشخصيات ناعمة فوق الأوضة
         drawActors(ctx, view, info);

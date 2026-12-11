@@ -38,7 +38,7 @@ function scaledCtx(ctx, k) {
     });
 }
 
-export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=11';
+export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=12';
 
 export const PALETTE = {
     k: '#0d0a12', K: '#171225', w: '#f4ece0', W: '#cfc6b8',
@@ -85,7 +85,7 @@ export function drawMap(ctx, rows, x, y, flip) {
 
 // تكبير الشاشة الصغيرة على الشاشة من غير تنعيم
 export function blit(ctx, buffer, view) {
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     const scale = Math.min(view.width / buffer.width, view.height / buffer.height);
     const w = buffer.width * scale;
     const h = buffer.height * scale;
@@ -99,9 +99,33 @@ export function blit(ctx, buffer, view) {
 
 // ---------- رسم الأوضة ----------
 
+function roundRect(ctx, x, y, w, h, r) {
+    // بنستخدم arc و lineTo بس، عشان الـ proxy بيكبّر إحداثياتهم (quadraticCurveTo مش متظبط)
+    const rr = Math.max(0.001, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+    const x2 = x + w, y2 = y + h;
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x2 - rr, y);
+    ctx.arc(x2 - rr, y + rr, rr, -Math.PI / 2, 0);
+    ctx.lineTo(x2, y2 - rr);
+    ctx.arc(x2 - rr, y2 - rr, rr, 0, Math.PI / 2);
+    ctx.lineTo(x + rr, y2);
+    ctx.arc(x + rr, y2 - rr, rr, Math.PI / 2, Math.PI);
+    ctx.lineTo(x, y + rr);
+    ctx.arc(x + rr, y + rr, rr, Math.PI, Math.PI * 1.5);
+    ctx.closePath();
+}
+
 function px(ctx, x, y, w, h, color) {
+    // مستطيل بحواف ناعمة: الحواف الحادة هي اللي بتخلي الشكل "بيكسل"
     ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    const r = Math.min(0.45, Math.abs(w) / 2, Math.abs(h) / 2);
+    if (r > 0.12) {
+        roundRect(ctx, x, y, w, h, r);
+        ctx.fill();
+    } else {
+        ctx.fillRect(x, y, w, h);
+    }
 }
 
 function seeded(seed) {
@@ -121,85 +145,128 @@ function shadow(ctx, cx, floorY, w, h) {
 }
 
 function drawWall(ctx, worldW, floorY) {
-    // سقف غامق فوق، وحيطة بورق جدران، وشريط خشب تحت
-    px(ctx, 0, 0, worldW, floorY, '#3b3044');
-    const rnd = seeded(7);
-
-    // ورق جدران: خطوط رأسية + نقشة معينات باهتة
-    for (let x = 0; x < worldW; x += 16) {
-        px(ctx, x, 12, 1, floorY - 50, 'rgba(150, 130, 165, 0.07)');
-        px(ctx, x + 1, 12, 1, floorY - 50, 'rgba(16, 12, 22, 0.16)');
-    }
-    // بقع ودرجات في الدهان
-    for (let i = 0; i < 90; i++) {
-        const x = Math.floor(rnd() * worldW);
-        const y = 14 + Math.floor(rnd() * (floorY - 70));
-        px(ctx, x, y, 3 + Math.floor(rnd() * 9), 1, rnd() > 0.5 ? 'rgba(180, 160, 195, 0.045)' : 'rgba(14, 10, 20, 0.10)');
-    }
-
-    // شريط خشب تحت (wainscot)
     const wainTop = floorY - 40;
-    px(ctx, 0, wainTop, worldW, 40, '#42303a');
-    for (let x = 0; x < worldW; x += 26) {
-        px(ctx, x, wainTop + 2, 1, 34, 'rgba(14, 10, 16, 0.35)');
-        px(ctx, x + 1, wainTop + 2, 1, 34, 'rgba(150, 132, 160, 0.07)');
-        px(ctx, x + 6, wainTop + 6, 14, 1, 'rgba(160, 140, 170, 0.05)');
-        px(ctx, x + 6, wainTop + 12, 14, 1, 'rgba(255, 220, 190, 0.04)');
+    // الحيطة بدرجات ناعمة: غامقة فوق، وأفتح عند الأرض (مش مربعات لون واحد)
+    const g = ctx.createLinearGradient(0, 0, 0, floorY);
+    g.addColorStop(0, '#171122');
+    g.addColorStop(0.42, '#221a2e');
+    g.addColorStop(0.80, '#2a2035');
+    g.addColorStop(1, '#2e2439');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, worldW, floorY);
+
+    // بانلات الحيطة: فواصل رأسية رفيعة بلمعة خفيفة على الحرف
+    for (let x = 0; x < worldW; x += 34) {
+        ctx.fillStyle = 'rgba(9, 7, 15, 0.30)';
+        ctx.fillRect(x, 12, 0.7, floorY - 12);
+        ctx.fillStyle = 'rgba(158, 146, 186, 0.055)';
+        ctx.fillRect(x + 0.7, 12, 0.5, floorY - 12);
     }
-    px(ctx, 0, wainTop - 3, worldW, 3, '#4a3c52');
-    px(ctx, 0, wainTop - 3, worldW, 1, '#6b5772');
-    px(ctx, 0, wainTop, worldW, 1, 'rgba(10, 8, 14, 0.7)');
-    // وزرة
-    px(ctx, 0, floorY - 5, worldW, 5, '#3c2b1f');
-    px(ctx, 0, floorY - 5, worldW, 1, '#5b4230');
-    px(ctx, 0, floorY - 1, worldW, 1, '#1a1210');
+    // ظل ناعم تحت السقف مباشرة
+    const top = ctx.createLinearGradient(0, 0, 0, 26);
+    top.addColorStop(0, 'rgba(7, 5, 12, 0.55)');
+    top.addColorStop(1, 'rgba(7, 5, 12, 0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, worldW, 26);
+
+    // وزرة خشب (wainscot) بدرجات
+    const wg = ctx.createLinearGradient(0, wainTop, 0, floorY);
+    wg.addColorStop(0, '#3a2a3a');
+    wg.addColorStop(0.55, '#2b2030');
+    wg.addColorStop(1, '#1d1626');
+    ctx.fillStyle = wg;
+    ctx.fillRect(0, wainTop, worldW, 40);
+    // ألواح الوزرة
+    for (let x = 0; x < worldW; x += 24) {
+        ctx.fillStyle = 'rgba(9, 6, 13, 0.26)';
+        ctx.fillRect(x, wainTop + 1, 0.6, 38);
+        ctx.fillStyle = 'rgba(190, 170, 200, 0.045)';
+        ctx.fillRect(x + 0.6, wainTop + 1, 0.4, 38);
+    }
+    // حرف الوزرة العلوي: خط نور رفيع
+    ctx.fillStyle = 'rgba(226, 206, 232, 0.14)';
+    ctx.fillRect(0, wainTop - 0.9, worldW, 0.9);
+    ctx.fillStyle = 'rgba(9, 6, 13, 0.55)';
+    ctx.fillRect(0, wainTop, worldW, 0.8);
+    // قاعدة تحت
+    ctx.fillStyle = '#100b14';
+    ctx.fillRect(0, floorY - 2.6, worldW, 2.6);
+    ctx.fillStyle = 'rgba(180, 150, 190, 0.08)';
+    ctx.fillRect(0, floorY - 3.2, worldW, 0.6);
 }
 
 function drawCeiling(ctx, worldW, floorY) {
-    // سقف وعارضة خشب، وشبح ظل تحت السقف
-    px(ctx, 0, 0, worldW, 10, '#241c2b');
-    px(ctx, 0, 10, worldW, 2, '#171119');
-    px(ctx, 0, 12, worldW, 4, 'rgba(12, 9, 18, 0.35)');
+    // سقف بدرجات + عوارض ناعمة
+    const g = ctx.createLinearGradient(0, 0, 0, 16);
+    g.addColorStop(0, '#1d1726');
+    g.addColorStop(1, '#120e1a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, worldW, 16);
     for (let x = 0; x < worldW; x += 64) {
-        px(ctx, x, 0, 3, 12, '#2e2436');
-        px(ctx, x, 0, 1, 12, '#3d3048');
+        const bg = ctx.createLinearGradient(x, 0, x + 3.2, 0);
+        bg.addColorStop(0, '#2b2233');
+        bg.addColorStop(0.5, '#3a2e46');
+        bg.addColorStop(1, '#231b2b');
+        ctx.fillStyle = bg;
+        ctx.fillRect(x, 0, 3.2, 14);
     }
-    // ماسورة على السقف
-    px(ctx, 0, 13, worldW, 2, '#3a2f42');
-    px(ctx, 0, 13, worldW, 1, '#54465f');
+    // ماسورة رفيعة على السقف
+    ctx.fillStyle = '#3a2f44';
+    ctx.fillRect(0, 13.2, worldW, 1.6);
+    ctx.fillStyle = 'rgba(200, 190, 220, 0.10)';
+    ctx.fillRect(0, 13.2, worldW, 0.5);
+    // ظل ناعم تحت السقف
+    const sh = ctx.createLinearGradient(0, 14.8, 0, 30);
+    sh.addColorStop(0, 'rgba(6, 4, 10, 0.45)');
+    sh.addColorStop(1, 'rgba(6, 4, 10, 0)');
+    ctx.fillStyle = sh;
+    ctx.fillRect(0, 14.8, worldW, 16);
 }
 
 function drawFloor(ctx, worldW, floorY, H) {
-    px(ctx, 0, floorY, worldW, H - floorY, '#33241b');
-    const rnd = seeded(21);
-    // بلاط خشب بمنظور: الصفوف بتكبر كل ما تقرب
+    const fh = H - floorY;
+    // الأرض: خشب بدرجات، غامق عند الحيطة وأفتح قدام
+    const g = ctx.createLinearGradient(0, floorY, 0, H);
+    g.addColorStop(0, '#2b1e18');
+    g.addColorStop(0.45, '#38271d');
+    g.addColorStop(1, '#241812');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, floorY, worldW, fh);
+
+    // ألواح بمنظور: صفوف بتوسع كل ما تقرب، وحوافها خطوط ناعمة
+    const rows = 9;
     let y = floorY;
-    let row = 0;
-    while (y < H) {
-        const hRow = 4 + Math.floor(row * 0.7);
-        px(ctx, 0, y, worldW, hRow, 'rgba(122, 84, 54, ' + (0.08 + row * 0.008 + rnd() * 0.03).toFixed(3) + ')');
-        px(ctx, 0, y + hRow, worldW, 1, 'rgba(10, 7, 12, 0.18)');
-        const offset = Math.floor(rnd() * 40);
-        for (let x = -offset; x < worldW; x += 30 + Math.floor(rnd() * 14)) {
-            px(ctx, x, y, 1, hRow, 'rgba(10, 7, 12, 0.16)');
-        }
-        y += hRow + 1;
-        row += 1;
+    for (let i = 0; i < rows; i++) {
+        const k = i / rows;
+        const hRow = 1.6 + k * 4.2;
+        // لمعة عريضة على الصف
+        const rg = ctx.createLinearGradient(0, y, 0, y + hRow);
+        rg.addColorStop(0, 'rgba(190, 140, 96, ' + (0.05 + k * 0.07).toFixed(3) + ')');
+        rg.addColorStop(1, 'rgba(120, 80, 52, ' + (0.02 + k * 0.03).toFixed(3) + ')');
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, y, worldW, hRow);
+        // خط بين الصفوف
+        ctx.fillStyle = 'rgba(10, 7, 12, ' + (0.16 + k * 0.10).toFixed(3) + ')';
+        ctx.fillRect(0, y + hRow, worldW, 0.5 + k * 0.4);
+        y += hRow + 0.5 + k * 0.4;
     }
-    // لمعة النور على البلاط
-    for (let i = 0; i < 70; i++) {
-        const x = Math.floor(rnd() * worldW);
-        const yy = floorY + 2 + Math.floor(rnd() * (H - floorY - 3));
-        px(ctx, x, yy, 2 + Math.floor(rnd() * 4), 1, 'rgba(190, 140, 96, 0.07)');
+    // وصلات الألواح الرأسية
+    const rnd = seeded(21);
+    for (let i = 0; i < 60; i++) {
+        const x = rnd() * worldW;
+        const y0 = floorY + rnd() * fh;
+        ctx.fillStyle = 'rgba(10, 7, 12, 0.13)';
+        ctx.fillRect(x, y0, 0.5, 2 + rnd() * 3);
     }
     // خط التقاء الحيطة بالأرض
-    px(ctx, 0, floorY, worldW, 1, 'rgba(8, 6, 12, 0.8)');
-    // لمعة نور دافية على البلاط تحت النجفة والمكتب
-    const gl = ctx.createLinearGradient(0, floorY, 0, H);
-    gl.addColorStop(0, 'rgba(255, 190, 120, 0.05)');
-    gl.addColorStop(1, 'rgba(255, 190, 120, 0)');
-    ctx.fillStyle = gl;
-    ctx.fillRect(0, floorY, worldW, H - floorY);
+    ctx.fillStyle = 'rgba(6, 4, 10, 0.85)';
+    ctx.fillRect(0, floorY - 0.4, worldW, 1);
+    // انعكاس بارد من الشباك على الأرض (لمعة عريضة)
+    const cool = ctx.createLinearGradient(0, floorY, 0, H);
+    cool.addColorStop(0, 'rgba(120, 180, 225, 0.07)');
+    cool.addColorStop(1, 'rgba(120, 180, 225, 0)');
+    ctx.fillStyle = cool;
+    ctx.fillRect(0, floorY, worldW, fh);
 }
 
 function drawWallProps(ctx, floorY) {
@@ -265,20 +332,33 @@ function drawWindow(ctx, x, floorY, stage) {
     ctx.fillStyle = glow;
     ctx.fillRect(left - 170, top - 120, w + 340, h + 240);
 
-    // إطار
-    px(ctx, left - 4, top - 4, w + 8, h + 8, '#241d2c');
-    px(ctx, left - 4, top - 4, w + 8, 1, '#4b3f56');
-    px(ctx, left - 2, top - 2, w + 4, h + 4, PALETTE.T);
+    // إطار معدني بحواف مدورة ودرجات
+    const fg = ctx.createLinearGradient(0, top - 6, 0, top + h + 6);
+    fg.addColorStop(0, '#2c2436');
+    fg.addColorStop(0.5, '#1b1622');
+    fg.addColorStop(1, '#2a2133');
+    roundRect(ctx, left - 6, top - 6, w + 12, h + 12, 2.5);
+    ctx.fillStyle = fg;
+    ctx.fill();
+    // حرف الإطار: خط نور بارد من فوق
+    ctx.strokeStyle = 'rgba(150, 200, 240, 0.22)';
+    ctx.lineWidth = 0.6;
+    roundRect(ctx, left - 6, top - 6, w + 12, h + 12, 2.5);
+    ctx.stroke();
+    // حشوة داخلية
+    roundRect(ctx, left - 2, top - 2, w + 4, h + 4, 1.6);
+    ctx.fillStyle = '#0e1119';
+    ctx.fill();
 
-    // سما المدينة: من بنفسجي غامق فوق لبرتقالي/تركوازي عند الأفق
+    // سما المدينة: من بنفسجي غامق فوق لبرتقالي/تركوازي عند الأفق (تدرّج ناعم مش شرايط)
     const skyK = st >= 2 ? 1.35 : (st >= 1 ? 1.0 : 0.72);
-    for (let i = 0; i < glassH; i++) {
-        const tt = i / glassH;
-        const r = Math.min(255, Math.round((30 + tt * 150) * skyK));
-        const g = Math.min(255, Math.round((24 + tt * 92) * skyK));
-        const b = Math.min(255, Math.round((62 + tt * 74) * skyK));
-        px(ctx, glassL, glassT + i, glassW, 1, 'rgb(' + r + ',' + g + ',' + b + ')');
-    }
+    const sky = ctx.createLinearGradient(0, glassT, 0, glassT + glassH);
+    sky.addColorStop(0, 'rgb(' + Math.round(26 * skyK) + ',' + Math.round(20 * skyK) + ',' + Math.round(54 * skyK) + ')');
+    sky.addColorStop(0.45, 'rgb(' + Math.round(58 * skyK) + ',' + Math.round(42 * skyK) + ',' + Math.round(82 * skyK) + ')');
+    sky.addColorStop(0.78, 'rgb(' + Math.round(118 * skyK) + ',' + Math.round(74 * skyK) + ',' + Math.round(92 * skyK) + ')');
+    sky.addColorStop(1, 'rgb(' + Math.round(150 * skyK) + ',' + Math.round(102 * skyK) + ',' + Math.round(86 * skyK) + ')');
+    ctx.fillStyle = sky;
+    ctx.fillRect(glassL, glassT, glassW, glassH);
     const rnd = seeded(5);
 
     // نجوم باهتة فوق
@@ -1220,13 +1300,16 @@ function drawSurfaceDetail(ctx, worldW, floorY, H, stage) {
     }
 }
 
+export const ROOM_K = 2;   // الأوضة بترسم بدقة ضعف البكسل القديم، فحوافها تبقى ناعمة زي الشخصيات
+
 export function buildRoom(worldW, H, floorY, props, opts) {
     const stage = Math.max(0, Math.min(2, (opts && opts.stage) | 0));
-    const canvas = createBuffer(worldW, H);
+    const K = ROOM_K;
+    const canvas = createBuffer(worldW * K, H * K);
     const raw = canvas.getContext('2d');
-    raw.imageSmoothingEnabled = false;
+    raw.imageSmoothingEnabled = true;
     // كل رسم الأوضة مكتوب بوحدات قديمة، والـ proxy ده بيكبّرها للبكسل الجديد
-    const ctx = scaledCtx(raw, ART);
+    const ctx = scaledCtx(raw, ART * K);
     const w = worldW / ART;
     const h = H / ART;
     const fy = floorY / ART;
@@ -1268,8 +1351,8 @@ export function buildRoom(worldW, H, floorY, props, opts) {
     drawFuturistic(ctx, w, fy, h, byKind, stage);
 
     // طبقة الليل: نغيّم الأوضة شوية بس، ونسيب بقع النور الحقيقي تنزل منها
-    const light = createBuffer(worldW, H);
-    const lctx = scaledCtx(light.getContext('2d'), ART);
+    const light = createBuffer(worldW * K, H * K);
+    const lctx = scaledCtx(light.getContext('2d'), ART * K);
     lctx.fillStyle = 'rgba(8, 6, 14, ' + (stage >= 2 ? 0.16 : (stage >= 1 ? 0.24 : 0.40)) + ')';
     lctx.fillRect(0, 0, w, h);
     lctx.globalCompositeOperation = 'destination-out';

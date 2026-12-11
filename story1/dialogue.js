@@ -2,7 +2,7 @@
 // رانر حوار صغير: بيكتب السطر حرف حرف، واللاعب بيدوس عشان يكمّل.
 // مفيش فيه أي كلام عن القصة، بياخد السطور من بره (شوف data.js).
 
-import { pixelPanel } from './pixel.js?v=11';
+import { pixelPanel } from './pixel.js?v=12';
 
 const DEFAULTS = {
     speed: 55,       // حرف في الثانية
