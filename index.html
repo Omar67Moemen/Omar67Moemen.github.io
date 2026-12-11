@@ -17,8 +17,8 @@
 
         /* عجلة الحركة: بتلف بالصبع */
         #wheel {
-            position: absolute; left: 18px; bottom: 18px;
-            width: 104px; height: 104px; border-radius: 50%;
+            position: absolute; left: 38px; bottom: 22px;
+            width: 126px; height: 126px; border-radius: 50%;
             border: 2px solid rgba(240, 196, 106, 0.45);
             background: radial-gradient(circle at 50% 40%, rgba(246, 241, 231, 0.16), rgba(11, 9, 16, 0.62) 70%);
             box-shadow: 0 0 18px rgba(0, 0, 0, 0.5), inset 0 0 22px rgba(0, 0, 0, 0.45);
@@ -26,8 +26,8 @@
             user-select: none;
         }
         #wheel .knob {
-            position: absolute; left: 50%; top: 50%; width: 52px; height: 52px;
-            margin: -26px 0 0 -26px; border-radius: 50%;
+            position: absolute; left: 50%; top: 50%; width: 62px; height: 62px;
+            margin: -31px 0 0 -31px; border-radius: 50%;
             background: radial-gradient(circle at 40% 35%, #f7e6bd, #d8a545 70%);
             box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
             transition: transform 90ms linear;
@@ -40,11 +40,11 @@
         #wheel .wmark.r { right: 9px; }
 
         /* نط وضرب */
-        #acts { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 12px; align-items: flex-end; }
+        #acts { position: absolute; right: 40px; bottom: 22px; display: flex; gap: 14px; align-items: flex-end; }
         #acts button {
-            width: 70px; height: 70px; border-radius: 50%; border: 2px solid rgba(246, 241, 231, 0.28);
+            width: 84px; height: 84px; border-radius: 50%; border: 2px solid rgba(246, 241, 231, 0.28);
             background: rgba(246, 241, 231, 0.12); color: #f6f1e7; font-family: inherit;
-            font-size: 24px; line-height: 1; touch-action: none; -webkit-tap-highlight-color: transparent;
+            font-size: 27px; line-height: 1; touch-action: none; -webkit-tap-highlight-color: transparent;
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
         }
         #acts button span { font-size: 10.5px; letter-spacing: 0.02em; opacity: 0.85; }
@@ -174,8 +174,10 @@
         @media (max-width: 560px) {
             .slots { grid-template-columns: repeat(2, 1fr); }
             .slot { min-height: 84px; }
-            #wheel { width: 92px; height: 92px; }
-            #acts button { width: 62px; height: 62px; font-size: 21px; }
+            #wheel { width: 112px; height: 112px; left: 26px; bottom: 18px; }
+            #wheel .knob { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
+            #acts { right: 26px; bottom: 18px; gap: 12px; }
+            #acts button { width: 76px; height: 76px; font-size: 24px; }
         }
     </style>
 </head>

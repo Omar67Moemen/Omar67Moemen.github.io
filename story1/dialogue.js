@@ -99,7 +99,7 @@ export function createDialogue(options) {
             const size = Math.round(Math.max(15, Math.min(21, view.height * 0.034)));
             const lineH = size + 11;
             // نضيّق الصندوق عن الأزرار اللي في الأركان عشان الكلام ما ييجيش تحتها
-            const boxW = Math.max(300, Math.min(view.width - 320, 760));
+            const boxW = Math.max(300, Math.min(view.width - 392, 760));
 
             ctx.save();
             ctx.direction = 'rtl';
