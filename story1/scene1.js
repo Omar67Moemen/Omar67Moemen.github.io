@@ -12,15 +12,15 @@
 //   // لما اللاعب يدوس على الشاشة أو المسافة:
 //   scene.advance();
 
-import { SCENE1 } from './data.js?v=10';
-import { loadProgress, saveProgress } from './progress.js?v=10';
-import { createDialogue } from './dialogue.js?v=10';
-import { createTriggers } from './triggers.js?v=10';
-import { createTutorial } from './tutorial.js?v=10';
+import { SCENE1 } from './data.js?v=11';
+import { loadProgress, saveProgress } from './progress.js?v=11';
+import { createDialogue } from './dialogue.js?v=11';
+import { createTriggers } from './triggers.js?v=11';
+import { createTutorial } from './tutorial.js?v=11';
 import {
     PALETTE, buildRoom, createBuffer, blit, drawArthur, drawWilliam, drawSalem, drawWindowView,
     drawTVScreen, drawHearts, pixelPanel,
-} from './pixel.js?v=10';
+} from './pixel.js?v=11';
 
 export function createScene1(hooks) {
     const api = hooks || {};
@@ -731,89 +731,7 @@ export function createScene1(hooks) {
             ctx.fillRect(Math.round(x), Math.round(d.y), d.s, d.s);
         }
 
-        // الشخصيات
-        if (!william.gone && !william.down) {
-            characterShadow(ctx, sx(william.x), 0.4);
-            drawWilliam(ctx, sx(william.x), floorY, {
-                flip: william.facing < 0, phase: william.phase, moving: william.moving,
-                breathe: Math.floor(clock * 1.4) % 2 === 0,
-            });
-        }
-
-        if (salem.active) {
-            characterShadow(ctx, sx(salem.x), 0.5);
-            drawSalem(ctx, sx(salem.x), floorY, {
-                flip: salem.facing < 0, phase: salem.phase, moving: salem.moving,
-            });
-        }
-
-        if (william.down && !william.gone) {
-            characterShadow(ctx, sx(william.x), 0.4);
-            drawWilliam(ctx, sx(william.x), floorY, { flip: true, down: true });
-        }
-
-        if (stun > 0 && !arthur.down) {
-            const ax = Math.round(sx(arthur.x));
-            ctx.globalCompositeOperation = 'lighter';
-            const g = ctx.createRadialGradient(ax, floorY - 30, 4, ax, floorY - 30, 70);
-            g.addColorStop(0, 'rgba(180, 240, 255, 0.55)');
-            g.addColorStop(1, 'rgba(120, 200, 255, 0)');
-            ctx.fillStyle = g;
-            ctx.fillRect(ax - 70, floorY - 100, 140, 140);
-            ctx.globalCompositeOperation = 'source-over';
-        }
-
-        if (arthur.down) {
-            characterShadow(ctx, sx(arthur.x), 0.4);
-            drawArthur(ctx, sx(arthur.x), floorY, { flip: arthur.facing < 0, down: true, downT: arthur.downT == null ? 1 : arthur.downT });
-        } else {
-            const airH = Math.max(0, -arthur.y);
-            const shAlpha = Math.max(0.12, 0.42 - airH / 120);
-            ctx.save();
-            if (airH > 0) ctx.globalAlpha = Math.max(0.25, 1 - airH / 90);
-            characterShadow(ctx, sx(arthur.x), shAlpha);
-            ctx.restore();
-            // غبار النطة والاندفاعة
-            for (let i = 0; i < puffs.length; i++) {
-                const pf = puffs[i];
-                const a = Math.max(0, pf.t / pf.life);
-                const sz = a > 0.6 ? 4 : (a > 0.3 ? 3 : 2);
-                ctx.fillStyle = 'rgba(214, 220, 234, ' + (0.55 * a).toFixed(3) + ')';
-                ctx.fillRect(Math.round(sx(pf.x)) - (sz >> 1), Math.round(floorY + pf.y - 2), sz, sz);
-            }
-            // أثر الاندفاعة
-            if (arthur.dashT > 0) {
-                for (let i = 1; i <= 2; i++) {
-                    ctx.globalAlpha = 0.16 * (1 - (i - 1) / 2);
-                    drawArthur(ctx, sx(arthur.x) - arthur.facing * i * 10, floorY + arthur.y, {
-                        flip: arthur.facing < 0,
-                        phase: arthur.phase,
-                        moving: true,
-                        chips: 0,
-                    });
-                }
-                ctx.globalAlpha = 1;
-            }
-            drawArthur(ctx, sx(arthur.x), floorY + arthur.y, {
-                flip: arthur.facing < 0,
-                phase: arthur.phase,
-                moving: arthur.moving,
-                breathe: Math.floor(clock * 1.4) % 2 === 0,
-                blink: (clock % 4.2) < 0.12,
-                chips: chips,
-                squash: arthur.squash * (1 - 0.16 * arthur.crouch),
-                lean: arthur.skid > 0 ? -arthur.facing * 3 : 0,
-            });
-            // أثر الضربة
-            if (arthur.hitT > 0) {
-                const p = 1 - arthur.hitT / 0.22;
-                const hx = Math.round(sx(arthur.x) + arthur.facing * (10 + p * 16));
-                ctx.fillStyle = 'rgba(255, 226, 170, ' + (0.85 * (1 - p)).toFixed(3) + ')';
-                ctx.fillRect(hx, floorY + arthur.y - 26, 2, 12);
-                ctx.fillRect(hx - arthur.facing * 3, floorY + arthur.y - 22, 2, 8);
-                ctx.fillRect(hx - arthur.facing * 6, floorY + arthur.y - 18, 2, 5);
-            }
-        }
+        // الشخصيات بترسم على الشاشة نفسها بعد التكبير (drawActors)، مش جوه بيكسل الأوضة
 
         // علامة صغيرة فوق الحاجة اللي آرثر جنبها
         if (nearProp && stage === 'explore' && !(dialogue && dialogue.active)) {
@@ -857,6 +775,133 @@ export function createScene1(hooks) {
         ctx.restore();
     }
 
+
+    // ظل ناعم تحت الشخصية
+    function actorShadow(g, x, y, w, alpha) {
+        const rx = Math.max(6, w * 0.55);
+        const ry = Math.max(2, w * 0.15);
+        const grad = g.createRadialGradient(x, y, 0.5, x, y, rx);
+        grad.addColorStop(0, 'rgba(4, 3, 8, ' + (0.5 * alpha).toFixed(3) + ')');
+        grad.addColorStop(0.55, 'rgba(4, 3, 8, ' + (0.26 * alpha).toFixed(3) + ')');
+        grad.addColorStop(1, 'rgba(4, 3, 8, 0)');
+        g.save();
+        g.translate(x, y);
+        g.scale(1, ry / rx);
+        g.fillStyle = grad;
+        g.beginPath();
+        g.arc(0, 0, rx, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+    }
+
+    // الشخصيات على شاشة اللعبة نفسها: خطوط ناعمة، مش بيكسل مكبّر
+    function drawActors(g, view, info) {
+        const S = info.scale;
+        const X = function (wx) { return info.x + (wx - camX) * S; };
+        const Y = function (wy) { return info.y + wy * S; };
+        const fY = Y(floorY);
+        const unit = S;
+        const spriteH = 62 * unit;
+
+        if (!william.gone && !william.down) {
+            actorShadow(g, X(william.x), fY, spriteH * 0.46, 0.85);
+            drawWilliam(g, X(william.x), fY, {
+                scale: unit, flip: william.facing < 0, phase: william.phase, moving: william.moving,
+            });
+        }
+
+        if (salem.active) {
+            actorShadow(g, X(salem.x), fY, spriteH * 0.46, 1);
+            drawSalem(g, X(salem.x), fY, {
+                scale: unit, flip: salem.facing < 0, phase: salem.phase, moving: salem.moving,
+            });
+        }
+
+        if (william.down && !william.gone) {
+            actorShadow(g, X(william.x), fY, spriteH * 0.55, 0.9);
+            drawWilliam(g, X(william.x), fY, { scale: unit, flip: true, down: true });
+        }
+
+        if (stun > 0 && !arthur.down) {
+            const ax = X(arthur.x);
+            const ay = fY - spriteH * 0.45;
+            g.save();
+            g.globalCompositeOperation = 'lighter';
+            const gr = g.createRadialGradient(ax, ay, 2, ax, ay, spriteH * 1.1);
+            gr.addColorStop(0, 'rgba(180, 240, 255, 0.5)');
+            gr.addColorStop(1, 'rgba(120, 200, 255, 0)');
+            g.fillStyle = gr;
+            g.beginPath();
+            g.arc(ax, ay, spriteH * 1.1, 0, Math.PI * 2);
+            g.fill();
+            g.restore();
+        }
+
+        if (arthur.down) {
+            actorShadow(g, X(arthur.x), fY, spriteH * 0.6, 0.9);
+            drawArthur(g, X(arthur.x), fY, {
+                scale: unit, flip: arthur.facing < 0, down: true,
+                downT: arthur.downT == null ? 1 : arthur.downT,
+            });
+        } else {
+            const airH = Math.max(0, -arthur.y);
+            const shAlpha = Math.max(0.1, 0.4 - airH / 120);
+            actorShadow(g, X(arthur.x), fY, spriteH * 0.46 * (1 + airH / 150), shAlpha * 2.4);
+
+            // غبار النطة والاندفاعة: دواير ناعمة
+            for (let i = 0; i < puffs.length; i++) {
+                const pf = puffs[i];
+                const a = Math.max(0, pf.t / pf.life);
+                const px2 = X(pf.x), py2 = fY + pf.y * unit - 2;
+                const rr = spriteH * 0.035 * (1.4 - a * 0.5);
+                g.fillStyle = 'rgba(214, 220, 234, ' + (0.30 * a).toFixed(3) + ')';
+                g.beginPath();
+                g.arc(px2, py2, rr, 0, Math.PI * 2);
+                g.fill();
+            }
+
+            // أثر الاندفاعة
+            if (arthur.dashT > 0) {
+                for (let i = 1; i <= 2; i++) {
+                    g.globalAlpha = 0.18 * (1 - (i - 1) / 2);
+                    drawArthur(g, X(arthur.x) - arthur.facing * i * 10 * unit, fY + arthur.y * unit, {
+                        scale: unit, flip: arthur.facing < 0, phase: arthur.phase, moving: true, chips: 0,
+                    });
+                }
+                g.globalAlpha = 1;
+            }
+
+            drawArthur(g, X(arthur.x), fY + arthur.y * unit, {
+                scale: unit,
+                flip: arthur.facing < 0,
+                phase: arthur.phase,
+                moving: arthur.moving,
+                blink: (clock % 4.2) < 0.12,
+                chips: chips,
+                squash: arthur.squash * (1 - 0.14 * arthur.crouch),
+                lean: arthur.skid > 0 ? -arthur.facing * 3 : 0,
+            });
+
+            // أثر الضربة: قوس ناعم
+            if (arthur.hitT > 0) {
+                const p = 1 - arthur.hitT / 0.22;
+                const cx = X(arthur.x);
+                const cy = fY + arthur.y * unit - spriteH * 0.45;
+                g.save();
+                g.globalCompositeOperation = 'lighter';
+                g.translate(cx, cy);
+                g.scale(arthur.facing, 1);
+                g.strokeStyle = 'rgba(255, 228, 176, ' + (0.85 * (1 - p)).toFixed(3) + ')';
+                g.lineWidth = Math.max(1.2, spriteH * 0.028);
+                g.lineCap = 'round';
+                g.beginPath();
+                g.arc(0, 0, spriteH * (0.3 + 0.16 * p), -1.0, 0.55);
+                g.stroke();
+                g.restore();
+            }
+        }
+    }
+
     function draw(ctx, view) {
         ensureArt();
         // عرض الشاشة الداخلية بيتظبط على نسبة الشاشة، عشان اللعبة تملا الشاشة من غير تمديد
@@ -876,6 +921,9 @@ export function createScene1(hooks) {
         bctx.restore();
 
         const info = blit(ctx, buf, view);
+
+        // الشخصيات ناعمة فوق الأوضة
+        drawActors(ctx, view, info);
 
         // النص بيتكتب بعد التكبير عشان يبقى مقروء على الموبايل
         drawHearts(ctx, view, arthur.hp, t.hp, Math.max(2, Math.round(info.scale * 0.9)));
