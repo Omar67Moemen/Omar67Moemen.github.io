@@ -41,10 +41,19 @@ function goLandscape() {
 // 3) الأزرار اللي على الشاشة
 const input = { left: false, right: false, action: false, attack: false };
 
+// advanceScene بتتنادى من أي دوسة: على الشاشة أو على زرار ✋
+function advanceScene() {
+    if (scene && scene.advance) scene.advance();
+}
+
 function hold(id, key) {
     const el = document.getElementById(id);
     if (!el) return;
-    const on = function (e) { e.preventDefault(); input[key] = true; };
+    const on = function (e) {
+        e.preventDefault();
+        input[key] = true;
+        if (key === 'action') advanceScene();
+    };
     const off = function (e) { e.preventDefault(); input[key] = false; };
     el.addEventListener('pointerdown', on);
     el.addEventListener('pointerup', off);
@@ -85,7 +94,7 @@ const scene = createScene1({
 // دوسة على الشاشة بتكمّل الحوار، وأول دوسة بتقفل الاتجاه بالعرض
 canvas.addEventListener('pointerdown', function () {
     goLandscape();
-    scene.advance();
+    advanceScene();
 });
 
 let last = performance.now();

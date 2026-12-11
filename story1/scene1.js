@@ -16,7 +16,10 @@ import { SCENE1 } from './data.js';
 import { createDialogue } from './dialogue.js';
 import { createTriggers } from './triggers.js';
 import { createTutorial } from './tutorial.js';
-import { ARTHUR, WILLIAM, SALEM, PALETTE, createBuffer, drawSprite, blit } from './pixel.js';
+import {
+    PALETTE, buildRoom, createBuffer, blit, drawArthur, drawWilliam, drawSalem,
+    drawTVScreen, drawHearts, pixelPanel,
+} from './pixel.js';
 
 export function createScene1(hooks) {
     const api = hooks || {};
@@ -26,15 +29,19 @@ export function createScene1(hooks) {
     const data = SCENE1;
     const t = data.tuning;
 
-    // الشخصيات. x بالبكسل جوه الأوضة. لو عندكم كائن اللاعب بتاعكم مرّروه في hooks.player.
-    const arthur = api.player || { x: 340, facing: 1, hp: t.hp, hurt: 0, down: false };
-    const william = { x: t.doorX, facing: -1, down: false, gone: true };
-    const salem = { x: t.doorX, facing: -1, active: false };
+    const arthur = api.player || { x: 1000, facing: 1, hp: t.hp, hurt: 0, down: false, phase: 0, moving: false };
+    const william = { x: t.doorX, facing: -1, down: false, gone: true, phase: 0, moving: false };
+    const salem = { x: t.doorX, facing: -1, active: false, phase: 0, moving: false };
 
-    const hints = createTutorial(data.startHints, {});   // تعليم الاستكشاف
-    const tutorial = createTutorial(data.tutorial, {});  // تعليم المطاردة
+    const hints = createTutorial(data.startHints, {});
+    const tutorial = createTutorial(data.tutorial, {});
     const triggers = createTriggers();
     const inspected = {};
+
+    const floorY = Math.round(t.pixelHeight * 0.80);
+    let room = null;
+    let buffer = null;
+    let dust = [];
 
     let stage = 'explore';
     let camX = 0;
@@ -52,13 +59,35 @@ export function createScene1(hooks) {
     let dialogue = null;
     let ended = false;
     let tutorialStarted = false;
-    let buffer = null;
+    let clock = 0;
+    let flash = 0;              // وميض لما تبص على حاجة
+    let lookLabel = null;       // اسم الحاجة اللي ظهر
+    let lookTimer = 0;
+
+    function ensureArt() {
+        if (!room) room = buildRoom(t.worldWidth, t.pixelHeight, floorY, data.props);
+        if (!buffer) buffer = createBuffer(t.pixelWidth, t.pixelHeight);
+        if (!dust.length) {
+            for (let i = 0; i < 26; i++) {
+                dust.push({
+                    x: 540 + Math.random() * 220,
+                    y: 60 + Math.random() * 100,
+                    vx: (Math.random() - 0.5) * 5,
+                    vy: 2 + Math.random() * 6,
+                    a: 0.10 + Math.random() * 0.25,
+                    s: Math.random() > 0.7 ? 2 : 1,
+                });
+            }
+        }
+    }
 
     function walk(who, dt, dir, speed) {
         who.x += dir * speed * dt;
         if (who.x < 20) who.x = 20;
         if (who.x > t.worldWidth - 20) who.x = t.worldWidth - 20;
         if (dir !== 0) who.facing = dir;
+        who.moving = dir !== 0;
+        who.phase = (who.phase + (dir !== 0 ? Math.abs(speed) * dt / 26 : 0)) % 1;
     }
 
     function findNear() {
@@ -75,22 +104,25 @@ export function createScene1(hooks) {
         return best;
     }
 
+    // البصة بتطلع اسم الحاجة بس، وبعدها لو دي حاجة "start" ويليام بيدخل
     function interact(prop) {
         inspected[prop.id] = true;
         sound('look');
+        lookLabel = prop.label;
+        lookTimer = t.lookHold;
+        flash = 0.25;
         dialogue = createDialogue({
-            lines: prop.lines.map(function (text) { return { who: '', text: text }; }),
+            lines: [{ who: '', text: prop.label }],
             names: data.names,
+            autoNext: t.lookHold,
             onDone: function () {
                 dialogue = null;
-                // الكمبيوتر هو اللي بيدخّل ويليام على المشهد
                 if (prop.start) go('william-enters');
             },
         });
         dialogue.start();
     }
 
-    // كل مرحلة ليها شغل بتبدأه مرة واحدة. الترجرز بتتسجل هنا مش جوه update.
     function go(next) {
         stage = next;
         triggers.clear();
@@ -104,10 +136,14 @@ export function createScene1(hooks) {
             william.gone = false;
             william.down = false;
             william.facing = -1;
+            william.moving = true;
             triggers.when('arrived', function () { return william.x <= t.talkX; }, function () { go('talk'); });
         }
 
         if (next === 'talk') {
+            william.moving = false;
+            arthur.moving = false;
+            arthur.facing = william.x > arthur.x ? 1 : -1;
             dialogue = createDialogue({
                 lines: data.lines.talk,
                 names: data.names,
@@ -117,6 +153,7 @@ export function createScene1(hooks) {
         }
 
         if (next === 'william-leaves') {
+            william.moving = true;
             triggers.when('left', function () { return william.x >= t.doorX; }, function () {
                 william.gone = true;
                 go('pause');
@@ -130,24 +167,32 @@ export function createScene1(hooks) {
         if (next === 'reveal') {
             salem.active = true;
             salem.x = t.doorX - 26;
+            salem.moving = false;
             william.gone = false;
             william.down = true;
+            william.moving = false;
             william.x = t.doorX - 2;
-            dialogue = createDialogue({
-                lines: data.lines.reveal,
-                names: data.names,
-                onDone: function () { dialogue = null; go('chase'); },
-            });
-            dialogue.start();
+            sound('rustle');
+            if (data.lines.reveal.length) {
+                dialogue = createDialogue({
+                    lines: data.lines.reveal,
+                    names: data.names,
+                    onDone: function () { dialogue = null; go('chase'); },
+                });
+                dialogue.start();
+            } else {
+                triggers.after('reveal-beat', t.revealBeat, function () { go('chase'); });
+            }
         }
 
         if (next === 'chase') {
-            arthur.x = t.doorX - 100;   // آرثر رجع لجوه وهو بيجري
+            arthur.x = t.doorX - 100;
+            arthur.down = false;
             chaseTime = 0;
             immune = 0;
             turns = 0;
             lastDir = 0;
-            // أول مطاردة بس اللي بتفتح التعليم من الأول، بعد كده بيكمّل من مكانه
+            salem.moving = true;
             if (!tutorialStarted) {
                 tutorial.start();
                 tutorialStarted = true;
@@ -156,7 +201,9 @@ export function createScene1(hooks) {
 
         if (next === 'down') {
             arthur.down = true;
+            arthur.moving = false;
             arthur.hp = 0;
+            salem.moving = false;
             triggers.after('finish', t.downTime, function () { go('rescue'); });
         }
 
@@ -170,7 +217,24 @@ export function createScene1(hooks) {
         }
     }
 
+    function updateDust(dt) {
+        for (let i = 0; i < dust.length; i++) {
+            const d = dust[i];
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            if (d.y > 165) { d.y = 50 + Math.random() * 30; d.x = 540 + Math.random() * 220; }
+            if (d.x < 500) d.x = 760;
+            if (d.x > 770) d.x = 510;
+        }
+    }
+
     function update(dt) {
+        clock += dt;
+        if (flash > 0) flash = Math.max(0, flash - dt * 2.4);
+        if (lookTimer > 0) {
+            lookTimer = Math.max(0, lookTimer - dt);
+            if (lookTimer === 0) lookLabel = null;
+        }
         const actionNow = !!(input.action || input.attack);
         const actionEdge = actionNow && !actionWas;
         actionWas = actionNow;
@@ -178,10 +242,11 @@ export function createScene1(hooks) {
         if (shake > 0) shake = Math.max(0, shake - dt * 2.2);
         if (arthur.hurt > 0) arthur.hurt = Math.max(0, arthur.hurt - dt);
         if (immune > 0) immune = Math.max(0, immune - dt);
+        updateDust(dt);
 
-        // الحوار بيوقف اللعب لحد ما يخلص
         if (dialogue && dialogue.active) {
             dialogue.update(dt);
+            arthur.moving = false;
             return;
         }
 
@@ -192,6 +257,7 @@ export function createScene1(hooks) {
             if (input.left) dir -= 1;
             if (input.right) dir += 1;
             if (dir !== 0) walk(arthur, dt, dir, t.walkSpeed);
+            else arthur.moving = false;
             nearProp = findNear();
             if (actionEdge && nearProp) interact(nearProp);
             hints.update(dt, { input: input, inspected: Object.keys(inspected).length });
@@ -218,14 +284,10 @@ export function createScene1(hooks) {
 
         if (stage === 'door-open') {
             door = Math.min(1, door + dt / t.doorTime);
-            if (door >= 1) {
-                sound('rustle');
-                go('go-out');
-            }
+            if (door >= 1) go('go-out');
         }
 
         if (stage === 'go-out') {
-            // آرثر بيكمل ناحية الباب لوحده، واللاعب يقدر يمشي معاه
             const dir = input.left ? -1 : 1;
             walk(arthur, dt, dir, t.walkSpeed);
             if (arthur.x >= t.doorX - 90) go('reveal');
@@ -241,13 +303,16 @@ export function createScene1(hooks) {
                 if (lastDir !== 0 && dir !== lastDir) turns += 1;
                 lastDir = dir;
                 walk(arthur, dt, dir, t.runSpeed);
+            } else {
+                arthur.moving = false;
             }
 
-            // سالم بيجري ناحية آرثر. بعد السقف الزمني بيسرّع عشان المشهد يخلص زي القصة
             const speed = t.salemSpeed + Math.max(0, chaseTime - t.chaseMaxSeconds) * t.salemRage;
             const dx = arthur.x - salem.x;
             salem.facing = dx < 0 ? -1 : 1;
             salem.x += salem.facing * speed * dt;
+            salem.moving = true;
+            salem.phase = (salem.phase + speed * dt / 26) % 1;
 
             if (Math.abs(dx) < t.hitRange && immune <= 0) {
                 arthur.hp -= 1;
@@ -255,7 +320,7 @@ export function createScene1(hooks) {
                 immune = t.hurtCooldown;
                 shake = 0.4;
                 sound('hit');
-                salem.x = arthur.x - salem.facing * 40;   // يرجع خطوة بعد الضربة
+                salem.x = arthur.x - salem.facing * 40;
                 if (arthur.hp <= 0) {
                     go('down');
                     return;
@@ -275,6 +340,8 @@ export function createScene1(hooks) {
         if (stage === 'down') {
             const dx = arthur.x - salem.x;
             salem.x += (dx < 0 ? -1 : 1) * t.salemSpeed * 0.45 * dt;
+            salem.moving = true;
+            salem.phase = (salem.phase + 0.5 * dt) % 1;
         }
 
         if (stage === 'rescue') {
@@ -282,153 +349,125 @@ export function createScene1(hooks) {
         }
     }
 
-    function ensureBuffer() {
-        if (!buffer) buffer = createBuffer(t.pixelWidth, t.pixelHeight);
-        return buffer;
-    }
+    // ---------- الرسم ----------
 
-    function drawProp(ctx, prop, floor) {
-        const x = Math.round(prop.x);
-        if (prop.kind === 'bed') {
-            ctx.fillStyle = PALETTE.d; ctx.fillRect(x - 22, floor - 10, 44, 10);
-            ctx.fillStyle = PALETTE.w; ctx.fillRect(x - 20, floor - 15, 18, 6);
-            ctx.fillStyle = PALETTE.S; ctx.fillRect(x + 2, floor - 14, 18, 5);
-        }
-        if (prop.kind === 'poster') {
-            ctx.fillStyle = PALETTE.P; ctx.fillRect(x - 8, floor - 52, 16, 20);
-            ctx.fillStyle = PALETTE.a; ctx.fillRect(x - 6, floor - 50, 12, 12);
-            ctx.fillStyle = PALETTE.b; ctx.fillRect(x - 6, floor - 38, 12, 6);
-        }
-        if (prop.kind === 'window') {
-            ctx.fillStyle = PALETTE.k; ctx.fillRect(x - 15, floor - 54, 30, 24);
-            ctx.fillStyle = PALETTE.B; ctx.fillRect(x - 13, floor - 52, 26, 20);
-            ctx.fillStyle = PALETTE.m; ctx.fillRect(x - 1, floor - 52, 1, 20);
-            ctx.fillStyle = PALETTE.m; ctx.fillRect(x - 13, floor - 43, 26, 1);
-        }
-        if (prop.kind === 'tv') {
-            ctx.fillStyle = PALETTE.d; ctx.fillRect(x - 20, floor - 10, 40, 10);
-            ctx.fillStyle = PALETTE.k; ctx.fillRect(x - 15, floor - 26, 30, 16);
-            ctx.fillStyle = PALETTE.B; ctx.fillRect(x - 13, floor - 24, 26, 12);
-        }
-        if (prop.kind === 'shelf') {
-            ctx.fillStyle = PALETTE.d; ctx.fillRect(x - 16, floor - 44, 32, 44);
-            ctx.fillStyle = PALETTE.P; ctx.fillRect(x - 14, floor - 42, 28, 3);
-            ctx.fillStyle = PALETTE.P; ctx.fillRect(x - 14, floor - 28, 28, 3);
-            ctx.fillStyle = PALETTE.P; ctx.fillRect(x - 14, floor - 14, 28, 3);
-            ctx.fillStyle = PALETTE.b; ctx.fillRect(x - 12, floor - 39, 5, 11);
-            ctx.fillStyle = PALETTE.a; ctx.fillRect(x - 5, floor - 39, 4, 11);
-            ctx.fillStyle = PALETTE.m; ctx.fillRect(x + 2, floor - 25, 8, 11);
-        }
-        if (prop.kind === 'plant') {
-            ctx.fillStyle = PALETTE.d; ctx.fillRect(x - 5, floor - 9, 10, 9);
-            ctx.fillStyle = PALETTE.v; ctx.fillRect(x - 8, floor - 22, 16, 13);
-            ctx.fillStyle = PALETTE.g; ctx.fillRect(x - 2, floor - 26, 4, 6);
-        }
-        if (prop.kind === 'sink') {
-            ctx.fillStyle = PALETTE.m; ctx.fillRect(x - 16, floor - 12, 32, 12);
-            ctx.fillStyle = PALETTE.M; ctx.fillRect(x - 13, floor - 9, 26, 6);
-            ctx.fillStyle = PALETTE.m; ctx.fillRect(x - 1, floor - 20, 2, 8);
-        }
-        if (prop.kind === 'fridge') {
-            ctx.fillStyle = PALETTE.m; ctx.fillRect(x - 12, floor - 46, 24, 46);
-            ctx.fillStyle = PALETTE.M; ctx.fillRect(x - 12, floor - 28, 24, 1);
-            ctx.fillStyle = PALETTE.M; ctx.fillRect(x - 9, floor - 44, 2, 10);
-        }
-        if (prop.kind === 'guitar') {
-            ctx.fillStyle = PALETTE.d; ctx.fillRect(x - 4, floor - 34, 3, 34);
-            ctx.fillStyle = PALETTE.a; ctx.fillRect(x - 9, floor - 18, 14, 14);
-            ctx.fillStyle = PALETTE.k; ctx.fillRect(x - 2, floor - 20, 3, 3);
-        }
-        if (prop.kind === 'desk') {
-            ctx.fillStyle = PALETTE.d; ctx.fillRect(x - 24, floor - 12, 48, 12);
-            ctx.fillStyle = PALETTE.P; ctx.fillRect(x - 18, floor - 27, 20, 15);
-            ctx.fillStyle = PALETTE.B; ctx.fillRect(x - 16, floor - 25, 16, 11);
-            ctx.fillStyle = PALETTE.b; ctx.fillRect(x - 16, floor - 25, 16, 2);
-            ctx.fillStyle = PALETTE.P; ctx.fillRect(x + 8, floor - 20, 10, 8);
-        }
+    function characterShadow(ctx, x, alpha) {
+        ctx.fillStyle = 'rgba(6, 5, 10, ' + (alpha || 0.45) + ')';
+        ctx.fillRect(Math.round(x) - 7, floorY - 1, 14, 2);
+        ctx.fillRect(Math.round(x) - 5, floorY - 2, 10, 1);
     }
 
     function drawWorld(ctx, W, H) {
-        const floor = Math.round(H * 0.82);
-        const top = floor - ARTHUR.length;
+        const sx = function (x) { return x - camX; };
 
-        ctx.translate(-camX, 0);
+        // خلفية الأوضة: الجزء اللي الكاميرا شايفاه بس
+        ctx.drawImage(room.canvas, camX, 0, W, H, 0, 0, W, H);
 
-        // الحيطة والأرضية على عرض الأوضة كلها
-        ctx.fillStyle = PALETTE.g;
-        ctx.fillRect(0, 0, t.worldWidth, floor);
-        ctx.fillStyle = PALETTE.n;
-        ctx.fillRect(0, floor, t.worldWidth, H - floor);
+        // شاشة التليفزيون بتتحرك، ونورها بيرعش
+        const tv = room.tvRect;
+        if (tv) {
+            drawTVScreen(ctx, {
+                left: sx(tv.left), top: tv.top, width: tv.width, height: tv.height,
+            }, clock);
+            const flick = 0.10 + 0.05 * Math.sin(clock * 9) + 0.03 * Math.sin(clock * 23);
+            ctx.globalCompositeOperation = 'lighter';
+            const g = ctx.createRadialGradient(sx(tv.left + tv.width / 2), tv.top + tv.height / 2, 3,
+                sx(tv.left + tv.width / 2), tv.top + tv.height / 2, 78);
+            g.addColorStop(0, 'rgba(120, 200, 235, ' + flick.toFixed(3) + ')');
+            g.addColorStop(1, 'rgba(120, 200, 235, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(sx(tv.left) - 80, tv.top - 70, tv.width + 160, tv.height + 150);
+            ctx.globalCompositeOperation = 'source-over';
+        }
 
-        // الحاجات اللي في الأوضة
-        for (let i = 0; i < data.props.length; i++) drawProp(ctx, data.props[i], floor);
-
-        // الباب
-        const doorW = 26;
-        const doorH = 52;
-        const doorX = Math.round(t.doorX);
-        ctx.fillStyle = PALETTE.k;
-        ctx.fillRect(doorX - 14, floor - doorH - 1, doorW + 2, doorH + 1);
-        ctx.fillStyle = PALETTE.P;
-        ctx.fillRect(doorX - 13, floor - doorH, doorW, doorH);
+        // النور اللي بيطلع من الباب لما يفتح
         if (door > 0) {
-            ctx.fillStyle = PALETTE.a;
-            ctx.fillRect(doorX - 13, floor - doorH, Math.round(doorW * door), doorH);
-            ctx.fillStyle = PALETTE.a;
-            ctx.fillRect(doorX - 13, floor, Math.round(doorW * door), 2);
+            const dx = sx(t.doorX - 11);
+            const doorH = 50;
+            const openW = Math.max(1, Math.round(22 * door));
+            const g = ctx.createLinearGradient(dx, 0, dx + openW, 0);
+            g.addColorStop(0, 'rgba(255, 208, 150, 0.95)');
+            g.addColorStop(1, 'rgba(255, 176, 110, 0.55)');
+            ctx.fillStyle = g;
+            ctx.fillRect(dx, floorY - doorH, openW, doorH);
+            // حرف الباب وهو بيفتح
+            ctx.fillStyle = 'rgba(60, 44, 72, 0.9)';
+            ctx.fillRect(dx + openW - 1, floorY - doorH, 1, doorH);
+            ctx.globalCompositeOperation = 'lighter';
+            const gg = ctx.createRadialGradient(dx + 11, floorY - 22, 4, dx + 11, floorY - 22, 44 + 46 * door);
+            gg.addColorStop(0, 'rgba(255, 190, 120, ' + (0.34 * door).toFixed(3) + ')');
+            gg.addColorStop(1, 'rgba(255, 190, 120, 0)');
+            ctx.fillStyle = gg;
+            ctx.fillRect(dx - 70, floorY - 96, 150, 140);
+            ctx.globalCompositeOperation = 'source-over';
+            // شراية نور على الأرض
+            ctx.fillStyle = 'rgba(255, 200, 140, ' + (0.30 * door).toFixed(3) + ')';
+            ctx.fillRect(dx - 14, floorY, openW + 30, 2);
+        }
+
+        // تراب طاير في نور النجفة
+        for (let i = 0; i < dust.length; i++) {
+            const d = dust[i];
+            const x = sx(d.x);
+            if (x < -4 || x > W + 4) continue;
+            ctx.fillStyle = 'rgba(255, 226, 176, ' + d.a.toFixed(2) + ')';
+            ctx.fillRect(Math.round(x), Math.round(d.y), d.s, d.s);
+        }
+
+        // الشخصيات
+        if (!william.gone && !william.down) {
+            characterShadow(ctx, sx(william.x), 0.4);
+            drawWilliam(ctx, sx(william.x), floorY, {
+                flip: william.facing < 0, phase: william.phase, moving: william.moving,
+                breathe: Math.floor(clock * 1.4) % 2 === 0,
+            });
+        }
+
+        if (salem.active) {
+            characterShadow(ctx, sx(salem.x), 0.5);
+            drawSalem(ctx, sx(salem.x), floorY, {
+                flip: salem.facing < 0, phase: salem.phase, moving: salem.moving,
+            });
+        }
+
+        if (william.down && !william.gone) {
+            characterShadow(ctx, sx(william.x), 0.4);
+            drawWilliam(ctx, sx(william.x), floorY, { flip: true, down: true });
+        }
+
+        if (arthur.down) {
+            characterShadow(ctx, sx(arthur.x), 0.4);
+            drawArthur(ctx, sx(arthur.x), floorY, { flip: arthur.facing < 0, down: true });
+        } else {
+            characterShadow(ctx, sx(arthur.x), 0.42);
+            drawArthur(ctx, sx(arthur.x), floorY, {
+                flip: arthur.facing < 0,
+                phase: arthur.phase,
+                moving: arthur.moving,
+                breathe: Math.floor(clock * 1.4) % 2 === 0,
+                blink: (clock % 4.2) < 0.12,
+            });
         }
 
         // علامة صغيرة فوق الحاجة اللي آرثر جنبها
-        if (nearProp && stage === 'explore') {
-            const ax = Math.round(nearProp.x);
+        if (nearProp && stage === 'explore' && !(dialogue && dialogue.active)) {
+            const ax = Math.round(sx(nearProp.x));
+            const bob = Math.round(Math.sin(clock * 4) * 1.5);
             ctx.fillStyle = PALETTE.a;
-            ctx.fillRect(ax - 2, floor - 62, 4, 3);
-            ctx.fillRect(ax - 1, floor - 59, 2, 2);
+            ctx.fillRect(ax - 2, floorY - 52 + bob, 5, 3);
+            ctx.fillRect(ax - 1, floorY - 49 + bob, 3, 2);
+            ctx.fillRect(ax, floorY - 47 + bob, 1, 1);
         }
 
-        // ويليام
-        if (!william.gone && !william.down) {
-            drawSprite(ctx, WILLIAM, william.x - 5, top, william.facing < 0);
-        }
-
-        // سالم
-        if (salem.active) {
-            drawSprite(ctx, SALEM, salem.x - 5, top, salem.facing < 0);
-        }
-
-        // ويليام واقع في مشهد الكشف
-        if (william.down && !william.gone) {
-            ctx.save();
-            ctx.translate(Math.round(william.x), floor);
-            ctx.rotate(1.4);
-            drawSprite(ctx, WILLIAM, -5, -WILLIAM.length, true);
-            ctx.restore();
-        }
-
-        // آرثر
-        if (arthur.down) {
-            ctx.save();
-            ctx.translate(Math.round(arthur.x), floor);
-            ctx.rotate(1.4);
-            drawSprite(ctx, ARTHUR, -5, -ARTHUR.length, arthur.facing < 0);
-            ctx.restore();
-        } else {
-            drawSprite(ctx, ARTHUR, arthur.x - 5, top, arthur.facing < 0);
-        }
-
-        // وميض أحمر وقت الضربة
+        // وميض الضربة
         if (arthur.hurt > 0) {
-            ctx.fillStyle = 'rgba(237, 49, 62, 0.16)';
-            ctx.fillRect(0, 0, t.worldWidth, H);
+            ctx.fillStyle = 'rgba(237, 49, 62, ' + (0.18 * (arthur.hurt / 0.35)).toFixed(3) + ')';
+            ctx.fillRect(0, 0, W, H);
         }
-    }
-
-    function drawHealth(ctx, view) {
-        const r = Math.max(3, Math.round(view.height * 0.008));
-        const gap = r * 3;
-        for (let i = 0; i < t.hp; i++) {
-            ctx.fillStyle = i < arthur.hp ? PALETTE.r : 'rgba(255, 255, 255, 0.18)';
-            ctx.fillRect(view.width - 16 - i * gap - r * 2, 14, r * 2, r * 2);
+        // وميض البصة
+        if (flash > 0) {
+            ctx.fillStyle = 'rgba(255, 236, 190, ' + (0.12 * flash).toFixed(3) + ')';
+            ctx.fillRect(0, 0, W, H);
         }
     }
 
@@ -436,28 +475,31 @@ export function createScene1(hooks) {
     function drawPrompt(ctx, view) {
         if (!nearProp || stage !== 'explore' || (dialogue && dialogue.active)) return;
         const text = 'دوس ✋ تبص على ' + nearProp.label;
-        const size = Math.round(Math.max(12, Math.min(15, view.height * 0.03)));
+        const size = Math.round(Math.max(13, Math.min(17, view.height * 0.032)));
         ctx.save();
         ctx.direction = 'rtl';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '600 ' + size + 'px system-ui, sans-serif';
-        const w = ctx.measureText(text).width + 32;
+        ctx.font = '700 ' + size + 'px system-ui, sans-serif';
+        const w = Math.min(view.width - 24, ctx.measureText(text).width + 34);
         const h = size + 20;
         const x = (view.width - w) / 2;
         const y = view.height - h - 16;
-        ctx.fillStyle = 'rgba(10, 8, 14, 0.78)';
-        ctx.fillRect(x, y, w, h);
+        pixelPanel(ctx, x, y, w, h, { edge: 'rgba(240, 196, 106, 0.6)' });
         ctx.fillStyle = '#f7e6bf';
         ctx.fillText(text, view.width / 2, y + h / 2 + 1);
         ctx.restore();
     }
 
     function draw(ctx, view) {
-        const buf = ensureBuffer();
+        ensureArt();
+        // عرض الشاشة الداخلية بيتظبط على نسبة الشاشة، عشان اللعبة تملا الشاشة من غير تمديد
+        const wantW = Math.max(320, Math.min(560, Math.round(t.pixelHeight * (view.width / Math.max(1, view.height)))));
+        if (buffer.width !== wantW) buffer = createBuffer(wantW, t.pixelHeight);
+        const buf = buffer;
         const bctx = buf.getContext('2d');
+        bctx.imageSmoothingEnabled = false;
 
-        // الكاميرا بتمشي مع آرثر وتقف عند آخر الأوضة
         camX = Math.max(0, Math.min(t.worldWidth - buf.width, Math.round(arthur.x - buf.width / 2)));
 
         bctx.save();
@@ -467,15 +509,28 @@ export function createScene1(hooks) {
         drawWorld(bctx, buf.width, buf.height);
         bctx.restore();
 
-        // تكبير البيكسل على الشاشة
-        blit(ctx, buf, view);
+        const info = blit(ctx, buf, view);
 
         // النص بيتكتب بعد التكبير عشان يبقى مقروء على الموبايل
-        drawHealth(ctx, view);
+        drawHearts(ctx, view, arthur.hp, t.hp, Math.max(2, Math.round(info.scale * 0.9)));
         drawPrompt(ctx, view);
         if (stage === 'explore') hints.draw(ctx, view);
         if (stage === 'chase') tutorial.draw(ctx, view);
         if (dialogue && dialogue.active) dialogue.draw(ctx, view);
+
+        // ستارة سودة خفيفة على الحواف
+        if (info.y > 0) {
+            ctx.fillStyle = '#0b0910';
+            ctx.fillRect(0, 0, view.width, info.y);
+            ctx.fillRect(0, info.y + info.height, view.width, view.height - info.y - info.height);
+        }
+        // فينييت خفيف يركز العين على نص الكادر
+        const vg = ctx.createRadialGradient(view.width / 2, view.height / 2, Math.min(view.width, view.height) * 0.35,
+            view.width / 2, view.height / 2, Math.max(view.width, view.height) * 0.75);
+        vg.addColorStop(0, 'rgba(6, 5, 10, 0)');
+        vg.addColorStop(1, 'rgba(6, 5, 10, 0.55)');
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, view.width, view.height);
         if (fade > 0) {
             ctx.fillStyle = 'rgba(6, 5, 9, ' + fade + ')';
             ctx.fillRect(0, 0, view.width, view.height);
@@ -484,18 +539,22 @@ export function createScene1(hooks) {
 
     return {
         start() {
-            arthur.x = 340;
+            arthur.x = 1000;
             arthur.facing = 1;
             arthur.hp = t.hp;
             arthur.hurt = 0;
             arthur.down = false;
+            arthur.moving = false;
+            arthur.phase = 0;
             william.x = t.doorX;
             william.facing = -1;
             william.gone = true;
             william.down = false;
+            william.moving = false;
             salem.x = t.doorX;
             salem.facing = -1;
             salem.active = false;
+            salem.moving = false;
             door = 0;
             fade = 0;
             shake = 0;
@@ -506,6 +565,9 @@ export function createScene1(hooks) {
             tutorialStarted = false;
             nearProp = null;
             dialogue = null;
+            lookLabel = null;
+            lookTimer = 0;
+            flash = 0;
             for (const id in inspected) delete inspected[id];
             go('explore');
         },

@@ -1,8 +1,8 @@
 // story1/tutorial.js
-// تعليم جوه اللعب: سطر واحد بيظهر فوق الشاشة وقت المطاردة، وبيخلص لما اللاعب يعمل اللي مطلوب.
+// تعليم جوه اللعب: سطر واحد بيظهر فوق الشاشة، وبيخلص لما اللاعب يعمل اللي مطلوب.
 // مفيش شاشة تعليم منفصلة: التعليم بيقعد فوق اللعب نفسه ويختفي لوحده.
 
-import { roundedBox } from './dialogue.js';
+import { pixelPanel } from './pixel.js';
 
 export function createTutorial(steps, options) {
     const settings = Object.assign({ hold: 0.6, fade: 0.35 }, options || {});
@@ -12,6 +12,7 @@ export function createTutorial(steps, options) {
     let waited = 0;
     let alpha = 0;
     let finished = false;
+    let clock = 0;
 
     const api = {
         start() {
@@ -26,7 +27,6 @@ export function createTutorial(steps, options) {
             return index < queue.length ? queue[index] : null;
         },
 
-        // 'left' أو 'right' أو null: الزرار اللي الخطوة بتطلب من اللاعب يدوسه
         get target() {
             const step = api.step;
             return step && step.target ? step.target : null;
@@ -36,13 +36,12 @@ export function createTutorial(steps, options) {
             return finished;
         },
 
-        // رقم الخطوة الحالية من الإجمالي، للعرض في أي واجهة
         get position() {
             return { index: Math.min(index + 1, queue.length), total: queue.length };
         },
 
-        // state: { input, elapsed, turns, player, enemy, hp }
         update(dt, state) {
+            clock += dt;
             if (finished) return;
             const step = queue[index];
             if (!step) {
@@ -55,7 +54,6 @@ export function createTutorial(steps, options) {
             let ok;
             if (step.done) {
                 ok = !!step.done(state);
-                // لو اللاعب ما عملش اللي مطلوب، الخطوة بتعدّي بعد مدة عشان ما تعلقش
                 if (!ok && step.maxSeconds && stepTime >= step.maxSeconds) ok = true;
             } else {
                 ok = stepTime >= (step.seconds || 0);
@@ -75,7 +73,7 @@ export function createTutorial(steps, options) {
             if (!step || finished) return;
             const W = view.width;
             const H = view.height;
-            const size = Math.round(Math.max(12, Math.min(15, H * 0.03)));
+            const size = Math.round(Math.max(13, Math.min(17, H * 0.032)));
 
             ctx.save();
             ctx.direction = 'rtl';
@@ -83,19 +81,17 @@ export function createTutorial(steps, options) {
             ctx.textBaseline = 'middle';
             ctx.globalAlpha = alpha;
 
-            ctx.font = '600 ' + size + 'px system-ui, sans-serif';
-            const w = Math.min(Math.min(W - 32, 520), ctx.measureText(step.text).width + 36);
+            ctx.font = '700 ' + size + 'px system-ui, sans-serif';
+            const w = Math.min(Math.min(W - 32, 560), ctx.measureText(step.text).width + 40);
             const h = size + 24;
             const x = (W - w) / 2;
             const y = 12;
 
-            ctx.fillStyle = 'rgba(240, 196, 106, 0.16)';
-            roundedBox(ctx, x, y, w, h, h / 2);
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(240, 196, 106, 0.55)';
-            ctx.lineWidth = 1;
-            roundedBox(ctx, x, y, w, h, h / 2);
-            ctx.stroke();
+            pixelPanel(ctx, x, y, w, h, {
+                fill: 'rgba(30, 20, 12, 0.82)',
+                edge: 'rgba(240, 196, 106, 0.55)',
+                glow: 'rgba(255, 220, 150, 0.25)',
+            });
 
             ctx.fillStyle = '#f7e6bf';
             ctx.fillText(step.text, W / 2, y + h / 2 + 1);
@@ -104,13 +100,14 @@ export function createTutorial(steps, options) {
             if (step.target) {
                 const bx = step.target === 'right' ? W - 70 : 70;
                 const by = H - 62;
-                ctx.strokeStyle = 'rgba(240, 196, 106, 0.9)';
-                ctx.lineWidth = 2;
+                const pulse = 0.65 + 0.25 * Math.sin(clock * 5);
+                ctx.strokeStyle = 'rgba(240, 196, 106, ' + pulse.toFixed(2) + ')';
+                ctx.lineWidth = 3;
                 ctx.beginPath();
-                ctx.arc(bx, by, 30, 0, Math.PI * 2);
+                ctx.arc(bx, by, 32, 0, Math.PI * 2);
                 ctx.stroke();
                 ctx.fillStyle = '#f7e6bf';
-                ctx.font = '600 20px system-ui, sans-serif';
+                ctx.font = '700 20px system-ui, sans-serif';
                 ctx.fillText(step.target === 'right' ? '▶' : '◀', bx, by + 1);
             }
             ctx.restore();

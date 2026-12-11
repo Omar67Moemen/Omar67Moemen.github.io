@@ -2,11 +2,13 @@
 // رانر حوار صغير: بيكتب السطر حرف حرف، واللاعب بيدوس عشان يكمّل.
 // مفيش فيه أي كلام عن القصة، بياخد السطور من بره (شوف data.js).
 
+import { pixelPanel } from './pixel.js';
+
 const DEFAULTS = {
     speed: 42,       // حرف في الثانية
-    fontSize: 16,
-    lineHeight: 26,
-    padding: 14,
+    fontSize: 17,
+    lineHeight: 28,
+    padding: 16,
     autoNext: 0,     // صفر = مستني ضغطة. رقم = بيكمّل لوحده بعد كذا ثانية
 };
 
@@ -28,30 +30,17 @@ export function wrapText(ctx, text, maxWidth) {
     return rows;
 }
 
-export function roundedBox(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.arcTo(x + w, y, x + w, y + r, r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
-    ctx.lineTo(x + r, y + h);
-    ctx.arcTo(x, y + h, x, y + h - r, r);
-    ctx.lineTo(x, y + r);
-    ctx.arcTo(x, y, x + r, y, r);
-    ctx.closePath();
-}
-
 export function createDialogue(options) {
     const settings = Object.assign({}, DEFAULTS, options || {});
     const lines = settings.lines || [];
     let index = -1;
     let shown = 0;
     let waited = 0;
+    let blink = 0;
 
     function next() {
         if (index + 1 >= lines.length) {
-            index = lines.length;            // خلص
+            index = lines.length;
             if (settings.onDone) settings.onDone();
             return;
         }
@@ -75,8 +64,8 @@ export function createDialogue(options) {
             return this.active ? lines[index] : null;
         },
 
-        // بيتنادى كل فريم
         update(dt) {
+            blink += dt;
             if (!this.active) return;
             const full = String(lines[index].text).length;
             if (shown < full) {
@@ -89,7 +78,6 @@ export function createDialogue(options) {
             }
         },
 
-        // دوسة اللاعب: لو السطر لسه بيتكتب بيكمّله، لو خلص بينقل للي بعده
         advance() {
             if (!this.active) return;
             const full = String(lines[index].text).length;
@@ -106,32 +94,44 @@ export function createDialogue(options) {
             const text = String(line.text);
             const boxW = Math.min(view.width - 24, 720);
             const boxX = (view.width - boxW) / 2;
-            const boxH = Math.max(80, Math.min(104, view.height * 0.24));
-            const boxY = view.height - boxH - 18;
+            const boxH = Math.max(84, Math.min(112, view.height * 0.26));
+            const boxY = view.height - boxH - 16;
 
             ctx.save();
             ctx.direction = 'rtl';
             ctx.textAlign = 'right';
             ctx.textBaseline = 'top';
 
-            ctx.fillStyle = 'rgba(10, 8, 14, 0.84)';
-            roundedBox(ctx, boxX, boxY, boxW, boxH, 12);
-            ctx.fill();
+            pixelPanel(ctx, boxX, boxY, boxW, boxH, {
+                fill: 'rgba(14, 11, 22, 0.92)',
+                edge: 'rgba(240, 196, 106, 0.8)',
+            });
+            // خط داخلي رفيع يدي إحساس إطار البيكسل
+            ctx.fillStyle = 'rgba(240, 196, 106, 0.18)';
+            ctx.fillRect(boxX + 4, boxY + 4, boxW - 8, 1);
 
             const name = (settings.names && settings.names[line.who]) || '';
-            ctx.fillStyle = '#f0c46a';
-            ctx.font = '600 13px system-ui, sans-serif';
-            ctx.fillText(name, boxX + boxW - settings.padding, boxY + 12);
-
-            ctx.fillStyle = '#f6f1e7';
-            ctx.font = settings.fontSize + 'px system-ui, sans-serif';
-            const rows = wrapText(ctx, text.slice(0, Math.floor(shown)), boxW - settings.padding * 2);
-            for (let i = 0; i < rows.length; i++) {
-                ctx.fillText(rows[i], boxX + boxW - settings.padding, boxY + 38 + i * settings.lineHeight);
+            if (name) {
+                ctx.font = '700 14px system-ui, sans-serif';
+                const nameW = ctx.measureText(name).width + 20;
+                pixelPanel(ctx, boxX + boxW - nameW - 8, boxY - 12, nameW, 22, {
+                    fill: 'rgba(240, 196, 106, 0.95)',
+                    edge: 'rgba(60, 40, 20, 0.9)',
+                });
+                ctx.fillStyle = '#1a1220';
+                ctx.fillText(name, boxX + boxW - settings.padding + 2, boxY - 6);
             }
 
-            if (shown >= text.length) {
-                ctx.fillStyle = 'rgba(246, 241, 231, 0.55)';
+            ctx.fillStyle = '#f6f1e7';
+            ctx.font = '500 ' + settings.fontSize + 'px system-ui, sans-serif';
+            const rows = wrapText(ctx, text.slice(0, Math.floor(shown)), boxW - settings.padding * 2);
+            for (let i = 0; i < rows.length; i++) {
+                ctx.fillText(rows[i], boxX + boxW - settings.padding, boxY + 20 + i * settings.lineHeight);
+            }
+
+            if (shown >= text.length && settings.autoNext <= 0) {
+                const a = 0.35 + 0.35 * Math.sin(blink * 4);
+                ctx.fillStyle = 'rgba(246, 241, 231, ' + a.toFixed(2) + ')';
                 ctx.font = '12px system-ui, sans-serif';
                 ctx.fillText('دوس تكمل', boxX + boxW - settings.padding, boxY + boxH - 24);
             }
