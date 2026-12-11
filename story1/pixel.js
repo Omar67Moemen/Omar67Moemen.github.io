@@ -688,7 +688,7 @@ function neonBar(ctx, x, y, w, h, color, strength) {
     px(ctx, x, y, w, Math.max(1, h * 0.35), '#ffffff');
 }
 
-function drawCyber(ctx, worldW, floorY, H, byKind) {
+function drawCyber(ctx, worldW, floorY, H, byKind, upgraded) {
     const rnd = seeded(91);
     const doorX = 1200;
     const deskX = byKind.desk ? byKind.desk.x : 1030;
@@ -783,13 +783,240 @@ function drawCyber(ctx, worldW, floorY, H, byKind) {
     ctx.fillRect(0, floorY - 44, worldW, 8);
     ctx.globalCompositeOperation = 'source-over';
 
+    // البيت المتطور: لوحة الباب مولعة ولمبة حمرا فوقه أوضح
+    if (upgraded) {
+        px(ctx, doorX + 20, floorY - 46, 7, 10, '#0f1a20');
+        px(ctx, doorX + 21, floorY - 45, 5, 8, '#4fe3ff');
+        px(ctx, doorX + 22, floorY - 44, 3, 2, '#e9fbff');
+        ctx.globalCompositeOperation = 'lighter';
+        const dg = ctx.createRadialGradient(doorX + 23, floorY - 42, 1, doorX + 23, floorY - 42, 34);
+        dg.addColorStop(0, 'rgba(79, 227, 255, 0.35)');
+        dg.addColorStop(1, 'rgba(79, 227, 255, 0)');
+        ctx.fillStyle = dg;
+        ctx.fillRect(doorX - 12, floorY - 76, 70, 70);
+        ctx.globalCompositeOperation = 'source-over';
+        // شريط نيون زيادة تحت الرف
+        neonBar(ctx, (byKind.desk ? byKind.desk.x : 1030) - 30, floorY - 52, 60, 2, NEON.pink, 0.9);
+    }
+
     // لمبات صغيرة على المكتب (راوتر)
     for (let i = 0; i < 3; i++) {
         px(ctx, deskX + 26 + i * 3, floorY - 40, 1, 1, i === 1 ? NEON.cyan : NEON.amber);
     }
 }
 
-export function buildRoom(worldW, H, floorY, props) {
+
+// ---------- تقنية 2040 ----------
+// شاشات هولوجرام، حيطة ذكية، أوضبة كبسولة، كيبورد مضيّ، منافذ عصبية.
+// كله بإضاءة باردة خفيفة فوق نفس الجو الغامق.
+
+function holoPanel(ctx, x, y, w, h, opts) {
+    const o = opts || {};
+    const tint = o.tint || '79, 227, 255';
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, 'rgba(' + tint + ', 0.20)');
+    g.addColorStop(0.5, 'rgba(' + tint + ', 0.07)');
+    g.addColorStop(1, 'rgba(' + tint + ', 0.16)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+    // خطوط بيانات
+    const rows = Math.max(3, Math.floor(h / 4));
+    for (let i = 0; i < rows; i++) {
+        const ly = y + 2 + i * 4;
+        const lw = Math.max(2, Math.round(w * (0.25 + ((i * 37) % 60) / 100)));
+        ctx.fillStyle = 'rgba(' + tint + ', ' + (0.30 + (i % 3) * 0.12).toFixed(2) + ')';
+        ctx.fillRect(x + 2, ly, lw, 1);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // إطار
+    px(ctx, x, y, w, 1, 'rgba(' + tint + ', 0.75)');
+    px(ctx, x, y + h - 1, w, 1, 'rgba(' + tint + ', 0.55)');
+    px(ctx, x, y, 1, h, 'rgba(' + tint + ', 0.45)');
+    px(ctx, x + w - 1, y, 1, h, 'rgba(' + tint + ', 0.45)');
+}
+
+function drawFuturistic(ctx, worldW, floorY, H, byKind) {
+    const deskX = byKind.desk ? byKind.desk.x : 1030;
+    const winX = byKind.window ? byKind.window.x : 240;
+    const bedX = byKind.bed ? byKind.bed.x : 60;
+    const fridgeX = byKind.fridge ? byKind.fridge.x : 770;
+    const tvX = byKind.tv ? byKind.tv.x : 340;
+    const rnd = seeded(311);
+
+    // 1) شاشة هولوجرام طايرة فوق المكتب
+    const hx = deskX - 34;
+    const hy = floorY - 92;
+    holoPanel(ctx, hx, hy, 46, 28, { tint: '79, 227, 255' });
+    ctx.globalCompositeOperation = 'lighter';
+    const hg = ctx.createRadialGradient(hx + 23, hy + 14, 2, hx + 23, hy + 14, 46);
+    hg.addColorStop(0, 'rgba(79, 227, 255, 0.22)');
+    hg.addColorStop(1, 'rgba(79, 227, 255, 0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(hx - 24, hy - 24, 94, 76);
+    ctx.globalCompositeOperation = 'source-over';
+    // شعاع تحت الشاشة
+    for (let i = 0; i < 6; i++) {
+        px(ctx, hx + 20 + i * 0.4, hy + 28 + i, 6 - i, 1, 'rgba(79, 227, 255, ' + (0.16 - i * 0.02).toFixed(2) + ')');
+    }
+
+    // 2) الحيطة الذكية: بانل كبير داكن بشبكة وحالة
+    const swX = winX + 96;
+    const swY = floorY - 96;
+    px(ctx, swX - 2, swY - 2, 62, 44, '#0e1119');
+    px(ctx, swX, swY, 58, 40, '#131a26');
+    for (let gx = 0; gx < 58; gx += 4) px(ctx, swX + gx, swY, 1, 40, 'rgba(79, 227, 255, 0.06)');
+    for (let gy = 0; gy < 40; gy += 4) px(ctx, swX, swY + gy, 58, 1, 'rgba(79, 227, 255, 0.06)');
+    for (let i = 0; i < 5; i++) {
+        const bw = 6 + Math.floor(rnd() * 10);
+        px(ctx, swX + 5 + i * 10, swY + 26 - i, 3, 8 + i * 2, 'rgba(79, 227, 255, 0.45)');
+        px(ctx, swX + 5 + i * 10, swY + 26 - i, 3, 1, 'rgba(233, 251, 255, 0.8)');
+    }
+    px(ctx, swX + 4, swY + 34, 22, 2, 'rgba(255, 79, 163, 0.55)');
+    px(ctx, swX + 30, swY + 34, 14, 2, 'rgba(79, 227, 255, 0.45)');
+
+    // 3) أوضبة كبسولة: حرف مضيء على السرير
+    px(ctx, bedX - 4, floorY - 26, 4, 22, 'rgba(79, 227, 255, 0.25)');
+    px(ctx, bedX - 3, floorY - 25, 2, 20, 'rgba(79, 227, 255, 0.55)');
+
+    // 4) كيبورد هولوجرام قدام المكتب
+    for (let i = 0; i < 5; i++) {
+        for (let j = 0; j < 3; j++) {
+            px(ctx, deskX - 26 + i * 5, floorY - 20 + j * 2, 3, 1, 'rgba(120, 220, 255, ' + (0.12 + (i + j) % 2 * 0.08).toFixed(2) + ')');
+        }
+    }
+
+    // 5) تلاجة ذكية: شاشة على الباب
+    px(ctx, fridgeX - 2, floorY - 46, 14, 16, '#101823');
+    for (let i = 0; i < 4; i++) px(ctx, fridgeX, floorY - 44 + i * 3, 10, 1, 'rgba(79, 227, 255, ' + (0.35 + i * 0.1).toFixed(2) + ')');
+    px(ctx, fridgeX + 1, floorY - 32, 6, 1, 'rgba(255, 79, 163, 0.6)');
+
+    // 6) تليفزيون بقى بانل رقيق طاير
+    px(ctx, tvX - 20, floorY - 40, 40, 1, 'rgba(79, 227, 255, 0.30)');
+    ctx.globalCompositeOperation = 'lighter';
+    const tg = ctx.createRadialGradient(tvX, floorY - 30, 3, tvX, floorY - 30, 40);
+    tg.addColorStop(0, 'rgba(120, 190, 235, 0.16)');
+    tg.addColorStop(1, 'rgba(120, 190, 235, 0)');
+    ctx.fillStyle = tg;
+    ctx.fillRect(tvX - 44, floorY - 74, 88, 84);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 7) منفذ عصبي على الحيطة + كابل نازل منه
+    const portX = 1140;
+    const portY = floorY - 66;
+    px(ctx, portX - 3, portY - 3, 7, 7, '#0d1018');
+    px(ctx, portX - 2, portY - 2, 5, 5, '#1b2530');
+    px(ctx, portX - 1, portY - 1, 3, 3, 'rgba(255, 79, 163, 0.85)');
+    for (let j = 0; j < 40; j += 1) {
+        const xx = portX + Math.round(Math.sin(j * 0.13) * 4);
+        px(ctx, xx, portY + 4 + j, 1, 1, '#1a1420');
+    }
+
+    // 8) نجفة حلقات طايرة بدل اللمبة العادية
+    const ringX = 640;
+    const ringY = floorY - 108;
+    for (let r = 0; r < 3; r++) {
+        const rr = 7 + r * 4;
+        for (let a = 0; a < 40; a++) {
+            const ang = (a / 40) * Math.PI * 2;
+            const rx = ringX + Math.cos(ang) * rr;
+            const ry = ringY + Math.sin(ang) * rr * 0.35;
+            px(ctx, rx, ry, 1, 1, 'rgba(79, 227, 255, ' + (0.30 - r * 0.07).toFixed(2) + ')');
+        }
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    const ringGlow = ctx.createRadialGradient(ringX, ringY, 2, ringX, ringY, 42);
+    ringGlow.addColorStop(0, 'rgba(120, 220, 255, 0.16)');
+    ringGlow.addColorStop(1, 'rgba(120, 220, 255, 0)');
+    ctx.fillStyle = ringGlow;
+    ctx.fillRect(ringX - 42, ringY - 42, 84, 84);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 9) هولوجرام واقف جنب الباب: هرم نور وفيه شكل صغير
+    const holoX = 1300;
+    const holoY = floorY - 6;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 34; i++) {
+        const w = Math.round(i * 0.45);
+        px(ctx, holoX - w, holoY - i, w * 2, 1, 'rgba(79, 227, 255, ' + (0.05 + (34 - i) * 0.004).toFixed(3) + ')');
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    px(ctx, holoX - 6, holoY - 34, 12, 1, 'rgba(233, 251, 255, 0.45)');
+    px(ctx, holoX - 4, holoY - 30, 8, 8, 'rgba(79, 227, 255, 0.30)');
+    px(ctx, holoX - 2, holoY - 28, 4, 4, 'rgba(233, 251, 255, 0.55)');
+    px(ctx, holoX - 14, holoY - 1, 28, 1, 'rgba(79, 227, 255, 0.35)');
+
+    // 10) شرايط إضاءة مخفية في السقف
+    for (let x = 40; x < worldW; x += 220) {
+        px(ctx, x, 11, 60, 1, 'rgba(79, 227, 255, 0.22)');
+        px(ctx, x, 12, 60, 1, 'rgba(79, 227, 255, 0.08)');
+    }
+}
+
+
+// ---------- تفاصيل الحيطة والأرض ----------
+// شبكات تهوية، علب كابلات، ستيكرات، بقع، ومواسير صغيرة — عشان الكادر مليان في أي مكان.
+
+function drawSurfaceDetail(ctx, worldW, floorY, H) {
+    const rnd = seeded(613);
+    // شبكات تهوية متكررة
+    for (let x = 90; x < worldW; x += 176) {
+        const vx = x + Math.floor(rnd() * 24);
+        const vy = floorY - 74 - Math.floor(rnd() * 10);
+        px(ctx, vx - 1, vy - 1, 24, 13, '#191320');
+        px(ctx, vx, vy, 22, 11, '#221a2c');
+        for (let i = 0; i < 5; i++) px(ctx, vx + 2, vy + 1 + i * 2, 18, 1, 'rgba(10, 8, 14, 0.75)');
+        px(ctx, vx, vy, 22, 1, 'rgba(150, 132, 165, 0.18)');
+    }
+    // علب كابلات على الحيطة
+    for (let x = 150; x < worldW; x += 232) {
+        const bx = x + Math.floor(rnd() * 30);
+        const by = floorY - 52;
+        px(ctx, bx, by, 9, 12, '#1c1626');
+        px(ctx, bx, by, 9, 1, 'rgba(160, 140, 175, 0.22)');
+        px(ctx, bx + 2, by + 3, 5, 1, 'rgba(79, 227, 255, 0.35)');
+        for (let j = 0; j < 10; j++) {
+            px(ctx, bx + 4 + Math.round(Math.sin(j * 0.4) * 2), by + 12 + j, 1, 1, '#120e18');
+        }
+    }
+    // ستيكرات وبوسترات صغيرة
+    for (let i = 0; i < 26; i++) {
+        const sx2 = Math.floor(rnd() * worldW);
+        const sy2 = floorY - 96 + Math.floor(rnd() * 52);
+        const w = 5 + Math.floor(rnd() * 9);
+        const h = 4 + Math.floor(rnd() * 7);
+        const tone = rnd();
+        const col = tone > 0.66 ? 'rgba(255, 79, 163, 0.16)' : (tone > 0.33 ? 'rgba(79, 227, 255, 0.14)' : 'rgba(240, 196, 106, 0.12)');
+        px(ctx, sx2, sy2, w, h, col);
+        px(ctx, sx2, sy2, w, 1, 'rgba(255, 255, 255, 0.10)');
+    }
+    // بقع رطوبة وشقوق
+    for (let i = 0; i < 40; i++) {
+        const bx = Math.floor(rnd() * worldW);
+        const by = floorY - 100 + Math.floor(rnd() * 60);
+        const w = 6 + Math.floor(rnd() * 22);
+        px(ctx, bx, by, w, 1, 'rgba(10, 8, 16, 0.22)');
+        px(ctx, bx + 2, by + 1, w - 4, 1, 'rgba(10, 8, 16, 0.12)');
+    }
+    // مواسير صغيرة على الوزرة
+    px(ctx, 0, floorY - 46, worldW, 1, 'rgba(90, 78, 104, 0.30)');
+    for (let x = 0; x < worldW; x += 34) px(ctx, x, floorY - 47, 2, 3, 'rgba(70, 60, 84, 0.55)');
+
+    // الأرض: خربشة، بلاط مخلوع، ومصرف
+    for (let i = 0; i < 70; i++) {
+        const fx = Math.floor(rnd() * worldW);
+        const fy2 = floorY + 3 + Math.floor(rnd() * (H - floorY - 4));
+        px(ctx, fx, fy2, 2 + Math.floor(rnd() * 8), 1, rnd() > 0.5 ? 'rgba(12, 9, 16, 0.30)' : 'rgba(190, 150, 110, 0.06)');
+    }
+    for (let x = 260; x < worldW; x += 420) {
+        const dx = x + Math.floor(rnd() * 40);
+        const dy = floorY + 8 + Math.floor(rnd() * 8);
+        px(ctx, dx, dy, 14, 6, '#191219');
+        for (let i = 0; i < 4; i++) px(ctx, dx + 2, dy + 1 + i, 10, 1, 'rgba(90, 76, 100, 0.35)');
+    }
+}
+
+export function buildRoom(worldW, H, floorY, props, opts) {
     const canvas = createBuffer(worldW, H);
     const raw = canvas.getContext('2d');
     raw.imageSmoothingEnabled = false;
@@ -804,6 +1031,7 @@ export function buildRoom(worldW, H, floorY, props) {
     drawCeiling(ctx, w, fy);
     drawFloor(ctx, w, fy, h);
     drawWallProps(ctx, fy);
+    drawSurfaceDetail(ctx, w, fy, h);
 
     const byKind = {};
     for (let i = 0; i < props.length; i++) byKind[props[i].kind] = props[i];
@@ -830,7 +1058,8 @@ export function buildRoom(worldW, H, floorY, props) {
     }
     drawDoor(ctx, 1200, fy);
     drawLamp(ctx, 640, fy);
-    drawCyber(ctx, w, fy, h, byKind);
+    drawCyber(ctx, w, fy, h, byKind, !!(opts && opts.upgraded));
+    drawFuturistic(ctx, w, fy, h, byKind);
 
     // طبقة الليل: نغيّم الأوضة، ونسيب بقع النور
     const light = createBuffer(worldW, H);

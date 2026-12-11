@@ -70,11 +70,15 @@ function limb(ctx, x, y, ang, len, th, color) {
     }
 }
 
+function px(ctx, x, y, w, h, color) { r(ctx, x, y, w, h, color); }
+
 function shadow(ctx, x, floorY, w) {
-    for (let i = 0; i < 3; i++) {
+    // ظل ناعم واسع + ظل تلامس غامق تحت الرجلين
+    for (let i = 0; i < 4; i++) {
         const hh = 3 - i;
-        r(ctx, x - w / 2 + i, floorY - 2 + i, w - i * 2, hh, 'rgba(6, 4, 10, ' + (0.20 + i * 0.10).toFixed(2) + ')');
+        r(ctx, x - w / 2 + i * 2, floorY - 2 + i, w - i * 4, hh, 'rgba(6, 4, 10, ' + (0.14 + i * 0.09).toFixed(2) + ')');
     }
+    r(ctx, x - w * 0.22, floorY - 1, w * 0.44, 2, 'rgba(4, 3, 8, 0.55)');
 }
 
 function ease(t) { return t * t * (3 - 2 * t); }
@@ -188,8 +192,33 @@ function drawBody(ctx, x, floorY, spec, pose) {
         r(ctx, x - w / 2 + off, yy, w, 1, s.shirt.base);
         // ظل على الناحية البعيدة، ونور على الكتف
         r(ctx, x - w / 2 + off, yy, Math.max(2, w * 0.18), 1, s.shirt.shade);
+        // حد النور على الناحية اللي فيها الضوء
+        r(ctx, x + w / 2 + off - 1, yy, 1, 1, s.shirt.light);
         if (t > 0.72) r(ctx, x - w / 2 + off + w * 0.55, yy, w * 0.30, 1, s.shirt.light);
     }
+    // تطور الشخصية: شريط نيون على الجاكيت، وبعده نور في الصدر
+    const chips = pose.chips || 0;
+    if (chips >= 1) {
+        const trimY = hipY - Math.round(torsoH * 0.45);
+        r(ctx, x - torsoW / 2 + 1 + sh(trimY), trimY, torsoW - 2, 1, '#4fe3ff');
+        r(ctx, x - torsoW / 2 + 1 + sh(trimY), trimY + 1, torsoW - 2, 1, 'rgba(79, 227, 255, 0.35)');
+    }
+    if (chips >= 2) {
+        const cy = hipY - Math.round(torsoH * 0.7);
+        r(ctx, x - 1 + sh(cy), cy, 3, 3, '#e9fbff');
+        ctx.fillStyle = 'rgba(79, 227, 255, 0.35)';
+        ctx.fillRect(x - 4 + sh(cy), cy - 2, 9, 7);
+    }
+
+    // كسرات القماش
+    for (let i = 0; i < 2; i++) {
+        const fx = x - 2 + i * 4;
+        for (let yy = hipY - Math.round(torsoH * 0.7); yy < hipY - 3; yy += 1) {
+            const t2 = (hipY - yy) / Math.max(1, torsoH);
+            px(ctx, fx + sh(yy) + (i === 0 ? -1 : 1), yy, 1, 1, t2 > 0.45 ? s.shirt.shade : 'rgba(0,0,0,0.18)');
+        }
+    }
+
     // ياقة القميص / خط الرقبة
     r(ctx, x - 3 + sh(shoulderY), shoulderY + 1, 6, 2, s.shirt.dark);
     // حزام
@@ -311,7 +340,7 @@ function render(ctx, x, floorY, spec, opts) {
             kneeA: 0.9 + 0.9 * fall, kneeB: 1.1 + 0.8 * fall,
             armA: 0.9 + 0.8 * fall, armB: 0.7 + 0.7 * fall,
             drop: d.drop * 0.35, head: d.head, shear: d.shear * 0.5,
-            falling: true, eyesClosed: t > 0.45,
+            falling: true, eyesClosed: t > 0.45, chips: o.chips || 0,
         };
         shadow(ctx, x, floorY, Math.round(spec.h * 0.42));
         const g = tmpCtx();
@@ -336,7 +365,7 @@ function render(ctx, x, floorY, spec, opts) {
         pose = {
             hipA: 0.06, hipB: -0.06, kneeA: 0.06, kneeB: 0.06,
             armA: 0.08, armB: 0.05, drop: breathe, head: breathe, shear: 0,
-            eyesClosed: !!o.blink,
+            eyesClosed: !!o.blink, chips: o.chips || 0,
         };
     }
     if (o.moving && !o.down) pose.shear = (pose.shear || 0) + 1.2;

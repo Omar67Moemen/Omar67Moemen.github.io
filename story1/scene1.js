@@ -13,6 +13,7 @@
 //   scene.advance();
 
 import { SCENE1 } from './data.js';
+import { loadProgress, saveProgress } from './progress.js';
 import { createDialogue } from './dialogue.js';
 import { createTriggers } from './triggers.js';
 import { createTutorial } from './tutorial.js';
@@ -43,6 +44,17 @@ export function createScene1(hooks) {
         lookRange: raw.lookRange * ART,
     });
     const props = data.props.map(function (p) { return Object.assign({}, p, { x: p.x * ART }); });
+
+    // التطور: بيتحفظ في المتصفح، فالبيت بيفضل متطور بعد ما تقفله
+    const progress = loadProgress();
+    let chips = progress.chips;
+    let cleared = progress.cleared;
+    const foundChips = progress.found.slice();
+    let phone = cleared;          // الموبايل بيتفتح بعد أول مرة تخلص المشهد
+    let emp = 0;                  // شحنة واحدة كل محاولة
+    let stun = 0;                 // ثواني سالم متلخبط
+    let banner = null;
+    let bannerT = 0;
 
     const arthur = api.player || { x: Math.round(1000 * ART), facing: 1, hp: t.hp, hurt: 0, down: false, phase: 0, moving: false };
     const william = { x: t.doorX, facing: -1, down: false, gone: true, phase: 0, moving: false };
@@ -80,7 +92,7 @@ export function createScene1(hooks) {
     let lookTimer = 0;
 
     function ensureArt() {
-        if (!room) room = buildRoom(t.worldWidth, t.pixelHeight, floorY, props);
+        if (!room) room = buildRoom(t.worldWidth, t.pixelHeight, floorY, props, { upgraded: cleared });
         if (!buffer) buffer = createBuffer(t.pixelWidth, t.pixelHeight);
         if (!dust.length) {
             for (let i = 0; i < 26; i++) {
@@ -96,13 +108,16 @@ export function createScene1(hooks) {
         }
     }
 
+    function speedBonus() { return 1 + 0.06 * chips; }
+
     function walk(who, dt, dir, speed) {
-        who.x += dir * speed * dt;
+        const sp = who === arthur ? speed * speedBonus() : speed;
+        who.x += dir * sp * dt;
         if (who.x < 20) who.x = 20;
         if (who.x > t.worldWidth - 20) who.x = t.worldWidth - 20;
         if (dir !== 0) who.facing = dir;
         who.moving = dir !== 0;
-        who.phase = (who.phase + (dir !== 0 ? Math.abs(speed) * dt / 26 : 0)) % 1;
+        who.phase = (who.phase + (dir !== 0 ? Math.abs(sp) * dt / 26 : 0)) % 1;
     }
 
     function findNear() {
@@ -120,8 +135,26 @@ export function createScene1(hooks) {
     }
 
     // البصة بتطلع اسم الحاجة بس، وبعدها لو دي حاجة "start" ويليام بيدخل
+    function showBanner(text) {
+        banner = text;
+        bannerT = 2.2;
+    }
+
+    function grantChip(prop) {
+        if (!prop.chip) return;
+        if (foundChips.indexOf(prop.id) >= 0) return;
+        if (chips >= 3) return;
+        foundChips.push(prop.id);
+        chips = Math.min(3, chips + 1);
+        progress.chips = chips;
+        progress.found = foundChips;
+        saveProgress(progress);
+        showBanner(chips === 1 ? 'شريحة: جاكيت النيون اتفعّل' : (chips === 2 ? 'شريحة: نور في الصدر' : 'شريحة: رجلك بقت أسرع'));
+    }
+
     function interact(prop) {
         inspected[prop.id] = true;
+        grantChip(prop);
         sound('look');
         lookLabel = prop.label;
         lookTimer = t.lookHold;
@@ -220,7 +253,14 @@ export function createScene1(hooks) {
             arthur.moving = false;
             arthur.hp = 0;
             salem.moving = false;
-            triggers.after('finish', t.downTime, function () { go('rescue'); });
+            triggers.after('finish', t.downTime, function () {
+                progress.cleared = true;
+                progress.chips = chips;
+                progress.found = foundChips;
+                saveProgress(progress);
+                cleared = true;
+                go('rescue');
+            });
         }
 
         if (next === 'rescue') {
@@ -255,6 +295,10 @@ export function createScene1(hooks) {
         const actionEdge = actionNow && !actionWas;
         actionWas = actionNow;
 
+        if (bannerT > 0) {
+            bannerT = Math.max(0, bannerT - dt);
+            if (bannerT === 0) banner = null;
+        }
         if (shake > 0) shake = Math.max(0, shake - dt * 2.2);
         if (arthur.hurt > 0) arthur.hurt = Math.max(0, arthur.hurt - dt);
         if (immune > 0) immune = Math.max(0, immune - dt);
@@ -311,6 +355,13 @@ export function createScene1(hooks) {
 
         if (stage === 'chase') {
             chaseTime += dt;
+            if (stun > 0) stun = Math.max(0, stun - dt);
+            if (actionEdge && emp > 0 && stun <= 0) {
+                emp -= 1;
+                stun = 2.2;
+                flash = 0.5;
+                showBanner('الفلاش: سالم اتلخبط');
+            }
 
             let dir = 0;
             if (input.left) dir -= 1;
@@ -326,8 +377,12 @@ export function createScene1(hooks) {
             const speed = t.salemSpeed + Math.max(0, chaseTime - t.chaseMaxSeconds) * t.salemRage;
             const dx = arthur.x - salem.x;
             salem.facing = dx < 0 ? -1 : 1;
-            salem.x += salem.facing * speed * dt;
-            salem.moving = true;
+            if (stun <= 0) {
+                salem.x += salem.facing * speed * dt;
+                salem.moving = true;
+            } else {
+                salem.moving = false;
+            }
             salem.phase = (salem.phase + speed * dt / 26) % 1;
 
             if (Math.abs(dx) < t.hitRange && immune <= 0) {
@@ -367,6 +422,63 @@ export function createScene1(hooks) {
     }
 
     // ---------- الرسم ----------
+
+
+    // شرايح التطور جنب القلوب
+    function drawChips(ctx, view, count, s) {
+        const size = Math.max(4, Math.round(3 * s));
+        const gap = Math.round(3 * s);
+        const x0 = Math.round(view.width - 14 * s - (3 * size + 2 * gap));
+        const y = Math.round(8 * s);
+        for (let i = 0; i < 3; i++) {
+            const on = i < count;
+            ctx.fillStyle = on ? 'rgba(79, 227, 255, 0.95)' : 'rgba(246, 241, 231, 0.18)';
+            ctx.fillRect(x0 + i * (size + gap), y, size, size);
+            if (on) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.fillRect(x0 + i * (size + gap), y, size, Math.max(1, Math.round(size * 0.3)));
+            }
+        }
+    }
+
+    // بانر قصير لما حاجة تتطور
+    function drawBanner(ctx, view, text, time) {
+        if (!text || time <= 0) return;
+        const alpha = Math.min(1, time / 0.35);
+        const size = Math.max(14, Math.round(Math.min(view.width, view.height) * 0.045));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 ' + size + 'px system-ui, sans-serif';
+        const w = ctx.measureText(text).width + size * 2;
+        const h = size * 2;
+        const x = (view.width - w) / 2;
+        const y = view.height * 0.16;
+        ctx.fillStyle = 'rgba(10, 8, 16, 0.9)';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = 'rgba(79, 227, 255, 0.9)';
+        ctx.fillRect(x, y, w, Math.max(2, Math.round(size * 0.12)));
+        ctx.fillStyle = '#f6f1e7';
+        ctx.fillText(text, view.width / 2, y + h / 2 + 1);
+        ctx.restore();
+    }
+
+    // شحنة الفلاش وحالة سالم
+    function drawEmpState(ctx, view, stageNow, charge, stunNow, s) {
+        if (stageNow !== 'chase') return;
+        const size = Math.max(11, Math.round(4 * s));
+        ctx.save();
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '600 ' + size + 'px system-ui, sans-serif';
+        const text = charge > 0 ? 'دوس ✋ تنوّر في وشه' : (stunNow > 0 ? 'سالم متلخبط' : 'مفيش شحنة');
+        ctx.fillStyle = charge > 0 ? 'rgba(79, 227, 255, 0.95)' : 'rgba(246, 241, 231, 0.55)';
+        ctx.fillText(text, view.width / 2, view.height * 0.9);
+        ctx.restore();
+    }
 
     function characterShadow(ctx, x, alpha) {
         ctx.fillStyle = 'rgba(6, 5, 10, ' + (alpha || 0.45) + ')';
@@ -452,6 +564,17 @@ export function createScene1(hooks) {
             drawWilliam(ctx, sx(william.x), floorY, { flip: true, down: true });
         }
 
+        if (stun > 0 && !arthur.down) {
+            const ax = Math.round(sx(arthur.x));
+            ctx.globalCompositeOperation = 'lighter';
+            const g = ctx.createRadialGradient(ax, floorY - 30, 4, ax, floorY - 30, 70);
+            g.addColorStop(0, 'rgba(180, 240, 255, 0.55)');
+            g.addColorStop(1, 'rgba(120, 200, 255, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(ax - 70, floorY - 100, 140, 140);
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
         if (arthur.down) {
             characterShadow(ctx, sx(arthur.x), 0.4);
             drawArthur(ctx, sx(arthur.x), floorY, { flip: arthur.facing < 0, down: true, downT: arthur.downT == null ? 1 : arthur.downT });
@@ -463,6 +586,7 @@ export function createScene1(hooks) {
                 moving: arthur.moving,
                 breathe: Math.floor(clock * 1.4) % 2 === 0,
                 blink: (clock % 4.2) < 0.12,
+                chips: chips,
             });
         }
 
@@ -530,6 +654,9 @@ export function createScene1(hooks) {
 
         // النص بيتكتب بعد التكبير عشان يبقى مقروء على الموبايل
         drawHearts(ctx, view, arthur.hp, t.hp, Math.max(2, Math.round(info.scale * 0.9)));
+        drawChips(ctx, view, chips, Math.max(2, Math.round(info.scale * 0.9)));
+        drawBanner(ctx, view, banner, bannerT);
+        drawEmpState(ctx, view, stage, emp, stun, Math.max(2, Math.round(info.scale * 0.9)));
         drawPrompt(ctx, view);
         if (stage === 'explore') hints.draw(ctx, view);
         if (stage === 'chase') tutorial.draw(ctx, view);
@@ -564,6 +691,8 @@ export function createScene1(hooks) {
             arthur.down = false;
             arthur.moving = false;
             arthur.phase = 0;
+            emp = phone ? 1 : 0;
+            stun = 0;
             william.x = t.doorX;
             william.facing = -1;
             william.gone = true;
