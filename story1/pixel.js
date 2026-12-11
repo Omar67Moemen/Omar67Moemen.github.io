@@ -38,7 +38,7 @@ function scaledCtx(ctx, k) {
     });
 }
 
-export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=13';
+export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=14';
 
 export const PALETTE = {
     k: '#0d0a12', K: '#171225', w: '#f4ece0', W: '#cfc6b8',
@@ -524,26 +524,65 @@ function drawBed(ctx, x, floorY) {
     const left = x - w / 2;
     shadow(ctx, x, floorY, w + 6, 3);
     // راس السرير
-    px(ctx, left, floorY - 22, 4, 22, PALETTE.T);
-    px(ctx, left, floorY - 22, 4, 1, PALETTE.t);
+    const headG = ctx.createLinearGradient(left, floorY - 24, left + 5, floorY);
+    headG.addColorStop(0, '#6a4830');
+    headG.addColorStop(1, '#33210f');
+    roundRect(ctx, left, floorY - 24, 4.6, 24, 1.8);
+    ctx.fillStyle = headG;
+    ctx.fill();
     // الهيكل
-    px(ctx, left, floorY - 10, w, 10, PALETTE.T);
-    px(ctx, left, floorY - 10, w, 2, PALETTE.t);
-    px(ctx, left + 2, floorY - 7, w - 4, 4, PALETTE.u);
-    px(ctx, left + 3, floorY - 4, 2, 4, PALETTE.u);
-    px(ctx, left + w - 5, floorY - 4, 2, 4, PALETTE.u);
-    // مرتبة وملاية
-    px(ctx, left + 4, floorY - 16, w - 5, 6, '#cdc2b6');
-    px(ctx, left + 4, floorY - 16, w - 5, 1, '#e8dfd2');
-    px(ctx, left + 13, floorY - 15, w - 14, 5, PALETTE.p);
-    px(ctx, left + 13, floorY - 15, w - 14, 1, PALETTE.P);
-    for (let i = 0; i < 3; i++) px(ctx, left + 17 + i * 12, floorY - 14, 1, 3, 'rgba(16, 12, 26, 0.3)');
+    const frameG = ctx.createLinearGradient(left, floorY - 11, left, floorY);
+    frameG.addColorStop(0, '#6a4830');
+    frameG.addColorStop(1, '#2e1e10');
+    roundRect(ctx, left, floorY - 11, w, 11, 1.4);
+    ctx.fillStyle = frameG;
+    ctx.fill();
+    // رجلين
+    ctx.fillStyle = '#26180d';
+    roundRect(ctx, left + 4, floorY - 4.6, 2.4, 4.6, 0.9);
+    ctx.fill();
+    roundRect(ctx, left + w - 6.4, floorY - 4.6, 2.4, 4.6, 0.9);
+    ctx.fill();
+    // المرتبة
+    const matG = ctx.createLinearGradient(left, floorY - 17.6, left, floorY - 9);
+    matG.addColorStop(0, '#f2eadd');
+    matG.addColorStop(1, '#c0b4a5');
+    roundRect(ctx, left + 3.4, floorY - 17.6, w - 5.4, 7.6, 2.6);
+    ctx.fillStyle = matG;
+    ctx.fill();
+    // البطانية
+    const blG = ctx.createLinearGradient(left + 12, floorY - 17, left + w, floorY - 8);
+    blG.addColorStop(0, '#6c4f7c');
+    blG.addColorStop(1, '#392749');
+    roundRect(ctx, left + 12.6, floorY - 17.2, w - 15, 6.6, 2.4);
+    ctx.fillStyle = blG;
+    ctx.fill();
+    // كسرات البطانية
+    ctx.fillStyle = 'rgba(16, 10, 24, 0.28)';
+    for (let i = 0; i < 3; i++) {
+        roundRect(ctx, left + 18 + i * 11, floorY - 16.4, 0.7, 5, 0.35);
+        ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(240, 230, 255, 0.10)';
+    roundRect(ctx, left + 13.4, floorY - 17, w - 17, 1, 0.5);
+    ctx.fill();
     // مخدة
-    px(ctx, left + 5, floorY - 19, 12, 4, '#e8dfd2');
-    px(ctx, left + 6, floorY - 18, 10, 2, '#f4ece0');
+    const pG = ctx.createRadialGradient(left + 9, floorY - 20, 0.6, left + 10.5, floorY - 18.6, 9);
+    pG.addColorStop(0, '#fdf7ec');
+    pG.addColorStop(1, '#cfc2b2');
+    roundRect(ctx, left + 4.4, floorY - 21.8, 13, 5.8, 2.7);
+    ctx.fillStyle = pG;
+    ctx.fill();
     // بطانية ملقوطة
-    px(ctx, left + w - 14, floorY - 17, 12, 7, PALETTE.P);
-    px(ctx, left + w - 13, floorY - 16, 10, 5, PALETTE.p);
+    const tagG = ctx.createLinearGradient(left + w - 15, floorY - 19, left + w - 2, floorY - 11);
+    tagG.addColorStop(0, '#5b3f72');
+    tagG.addColorStop(1, '#2f2040');
+    roundRect(ctx, left + w - 15, floorY - 19.2, 12.6, 8.2, 2.8);
+    ctx.fillStyle = tagG;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    roundRect(ctx, left + w - 13.6, floorY - 18.2, 9.6, 2, 1);
+    ctx.fill();
 }
 
 function drawPoster(ctx, x, floorY) {
@@ -621,39 +660,104 @@ function drawShelf(ctx, x, floorY) {
 
 function drawPlant(ctx, x, floorY) {
     shadow(ctx, x, floorY, 18, 3);
-    px(ctx, x - 5, floorY - 9, 10, 9, PALETTE.A);
-    px(ctx, x - 6, floorY - 11, 12, 2, PALETTE.a);
-    px(ctx, x - 4, floorY - 8, 8, 6, 'rgba(0, 0, 0, 0.2)');
+    // الاصيص
+    const potG = ctx.createLinearGradient(x - 6, floorY - 11, x + 6, floorY);
+    potG.addColorStop(0, '#d8a75c');
+    potG.addColorStop(0.55, '#c68d3b');
+    potG.addColorStop(1, '#8a5c22');
+    roundRect(ctx, x - 5.4, floorY - 9.6, 10.8, 9.6, 1.6);
+    ctx.fillStyle = potG;
+    ctx.fill();
+    roundRect(ctx, x - 6.4, floorY - 11.6, 12.8, 2.6, 1.2);
+    ctx.fillStyle = '#e0b06a';
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    roundRect(ctx, x - 4.4, floorY - 8.4, 1.6, 6.6, 0.8);
+    ctx.fill();
+    // ورق الشجر
     const leaves = [[-7, -20, 5, 9], [1, -24, 6, 11], [-2, -17, 8, 7], [4, -14, 5, 6], [-8, -14, 4, 6]];
     for (let i = 0; i < leaves.length; i++) {
         const l = leaves[i];
-        px(ctx, x + l[0], floorY + l[1], l[2], l[3], i % 2 ? PALETTE.v : PALETTE.V);
-        px(ctx, x + l[0] + 1, floorY + l[1] + 1, l[2] - 2, 1, 'rgba(170, 225, 155, 0.4)');
+        const g = ctx.createLinearGradient(x + l[0], floorY + l[1], x + l[0] + l[2], floorY + l[1] + l[3]);
+        g.addColorStop(0, i % 2 ? '#7fbf72' : '#6aa95e');
+        g.addColorStop(1, i % 2 ? '#3d6b3f' : '#2f5533');
+        roundRect(ctx, x + l[0], floorY + l[1], l[2], l[3], Math.min(l[2], l[3]) / 2.1);
+        ctx.fillStyle = g;
+        ctx.fill();
     }
-    px(ctx, x - 1, floorY - 18, 2, 8, PALETTE.V);
+    ctx.fillStyle = 'rgba(214, 245, 200, 0.22)';
+    roundRect(ctx, x - 5.6, floorY - 19, 2.2, 5.6, 1.1);
+    ctx.fill();
+    roundRect(ctx, x + 2, floorY - 22.6, 2.4, 6.4, 1.2);
+    ctx.fill();
+    // الساق
+    ctx.fillStyle = '#3d6b3f';
+    roundRect(ctx, x - 0.7, floorY - 18, 1.5, 8, 0.7);
+    ctx.fill();
 }
 
 function drawSink(ctx, x, floorY) {
     const w = 44;
     const left = x - w / 2;
     shadow(ctx, x, floorY, w + 4, 3);
-    for (let ty = 0; ty < 3; ty++) {
-        for (let tx = 0; tx < 5; tx++) {
-            px(ctx, left + tx * 9, floorY - 36 + ty * 8, 8, 7, 'rgba(74, 96, 112, 0.35)');
-        }
-    }
-    px(ctx, left, floorY - 20, w, 3, PALETTE.M);
-    px(ctx, left, floorY - 20, w, 1, PALETTE.m);
-    px(ctx, left + 1, floorY - 17, w - 2, 17, PALETTE.n);
-    px(ctx, left + 1, floorY - 17, w - 2, 1, PALETTE.k);
-    px(ctx, left + 11, floorY - 19, 18, 3, PALETTE.k);
-    px(ctx, left + 12, floorY - 18, 16, 1, PALETTE.n);
-    px(ctx, x + 2, floorY - 27, 2, 8, PALETTE.m);
-    px(ctx, x + 2, floorY - 27, 6, 2, PALETTE.m);
-    px(ctx, x + 6, floorY - 26, 1, 2, PALETTE.m);
-    px(ctx, left + 14, floorY - 23, 8, 3, '#d9cfc4');
-    px(ctx, left + 15, floorY - 25, 6, 2, '#efe6da');
-    px(ctx, left + 28, floorY - 23, 4, 3, PALETTE.b);
+    // المراية
+    const mirG = ctx.createLinearGradient(left, floorY - 36, left + w, floorY - 12);
+    mirG.addColorStop(0, 'rgba(120, 156, 176, 0.42)');
+    mirG.addColorStop(0.5, 'rgba(74, 96, 112, 0.30)');
+    mirG.addColorStop(1, 'rgba(52, 70, 84, 0.34)');
+    roundRect(ctx, left + 2, floorY - 36, w - 4, 24, 1.6);
+    ctx.fillStyle = mirG;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.13)';
+    roundRect(ctx, left + 5, floorY - 34.6, 3.2, 20, 1.6);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    roundRect(ctx, left + 11, floorY - 34.6, 1.4, 20, 0.7);
+    ctx.fill();
+    // سطح الرخام
+    const topG = ctx.createLinearGradient(left, floorY - 20, left, floorY - 17);
+    topG.addColorStop(0, '#c3cdd8');
+    topG.addColorStop(1, '#8d99a8');
+    roundRect(ctx, left, floorY - 20, w, 3.4, 1.2);
+    ctx.fillStyle = topG;
+    ctx.fill();
+    // الدولاب
+    const cabG = ctx.createLinearGradient(left, floorY - 17, left, floorY);
+    cabG.addColorStop(0, '#4a5364');
+    cabG.addColorStop(1, '#2c3340');
+    roundRect(ctx, left + 1, floorY - 16.6, w - 2, 16.6, 1.2);
+    ctx.fillStyle = cabG;
+    ctx.fill();
+    // الحوض
+    const basG = ctx.createLinearGradient(left + 11, floorY - 19.4, left + 11, floorY - 15.6);
+    basG.addColorStop(0, '#161d28');
+    basG.addColorStop(1, '#3a4354');
+    roundRect(ctx, left + 11, floorY - 19.4, 18, 3.6, 1.4);
+    ctx.fillStyle = basG;
+    ctx.fill();
+    // الحنفية
+    ctx.fillStyle = '#aab6c4';
+    roundRect(ctx, x + 2, floorY - 27, 1.6, 8.4, 0.8);
+    ctx.fill();
+    roundRect(ctx, x + 2, floorY - 27.4, 6, 1.8, 0.9);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    roundRect(ctx, x + 2.3, floorY - 26.6, 0.6, 6.4, 0.3);
+    ctx.fill();
+    // أغراض على السطح
+    ctx.fillStyle = '#e7ddd0';
+    roundRect(ctx, left + 13.6, floorY - 23, 8, 3.2, 1.2);
+    ctx.fill();
+    ctx.fillStyle = '#f6efe4';
+    roundRect(ctx, left + 14.6, floorY - 25, 6, 2.2, 1);
+    ctx.fill();
+    ctx.fillStyle = '#5c93bc';
+    roundRect(ctx, left + 27.6, floorY - 23, 4, 3.2, 1.2);
+    ctx.fill();
+    // مقبض
+    ctx.fillStyle = '#9aa6b6';
+    roundRect(ctx, left + 4, floorY - 13.6, 9, 1.2, 0.6);
+    ctx.fill();
 }
 
 function drawFridge(ctx, x, floorY) {
@@ -662,38 +766,102 @@ function drawFridge(ctx, x, floorY) {
     const left = x - w / 2;
     const top = floorY - h;
     shadow(ctx, x, floorY, w + 6, 3);
-    px(ctx, left, top, w, h, PALETTE.M);
-    px(ctx, left, top, w, 1, PALETTE.m);
-    px(ctx, left + 1, top + 1, w - 2, h - 2, 'rgba(176, 188, 202, 0.55)');
-    px(ctx, left + 2, top + 2, 2, h - 4, 'rgba(255, 255, 255, 0.12)');
-    px(ctx, left + 1, top + 16, w - 2, 1, PALETTE.n);
-    px(ctx, left + w - 6, top + 5, 1, 8, PALETTE.m);
-    px(ctx, left + w - 6, top + 19, 1, 12, PALETTE.m);
-    px(ctx, left + 5, top + 7, 3, 3, PALETTE.r);
-    px(ctx, left + 10, top + 11, 4, 2, PALETTE.a);
-    px(ctx, left + 4, top + 21, 7, 8, '#e7e0d4');
-    px(ctx, left + 5, top + 23, 5, 1, 'rgba(40, 40, 60, 0.5)');
-    px(ctx, left + 5, top + 26, 4, 1, 'rgba(40, 40, 60, 0.5)');
-    px(ctx, left, floorY - 2, w, 2, PALETTE.n);
+    // الجسم
+    const bodyG = ctx.createLinearGradient(left, top, left + w, top);
+    bodyG.addColorStop(0, '#8e9aa9');
+    bodyG.addColorStop(0.35, '#c3ccd6');
+    bodyG.addColorStop(0.75, '#a6b1bf');
+    bodyG.addColorStop(1, '#6d7887');
+    roundRect(ctx, left, top, w, h, 1.8);
+    ctx.fillStyle = bodyG;
+    ctx.fill();
+    // لمعة النور
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    roundRect(ctx, left + 2, top + 2, 2.2, h - 4, 1.1);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    roundRect(ctx, left + 5.4, top + 2.4, 1, h - 4.8, 0.5);
+    ctx.fill();
+    // فاصل الباب
+    ctx.fillStyle = 'rgba(20, 26, 34, 0.55)';
+    roundRect(ctx, left + 1, top + 16, w - 2, 0.9, 0.45);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    roundRect(ctx, left + 1, top + 17, w - 2, 0.5, 0.25);
+    ctx.fill();
+    // مقابض
+    ctx.fillStyle = '#e3e9f0';
+    roundRect(ctx, left + w - 6, top + 5, 1.2, 8, 0.6);
+    ctx.fill();
+    roundRect(ctx, left + w - 6, top + 19, 1.2, 12, 0.6);
+    ctx.fill();
+    // مغناطيس وورق على الباب
+    ctx.fillStyle = '#e8433f';
+    roundRect(ctx, left + 5, top + 7, 2.6, 2.6, 1.3);
+    ctx.fill();
+    ctx.fillStyle = '#f3c86e';
+    roundRect(ctx, left + 9.6, top + 10.6, 3.6, 2, 0.6);
+    ctx.fill();
+    ctx.fillStyle = '#efe7da';
+    roundRect(ctx, left + 4, top + 21, 7, 8, 0.8);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(40, 44, 60, 0.45)';
+    roundRect(ctx, left + 5, top + 23, 5, 0.7, 0.35);
+    ctx.fill();
+    roundRect(ctx, left + 5, top + 25.4, 3.6, 0.7, 0.35);
+    ctx.fill();
+    roundRect(ctx, left + 5, top + 27.6, 4.4, 0.7, 0.35);
+    ctx.fill();
+    // القاعدة
+    ctx.fillStyle = 'rgba(18, 22, 30, 0.75)';
+    roundRect(ctx, left, floorY - 2.2, w, 2.2, 0.8);
+    ctx.fill();
 }
 
 function drawGuitar(ctx, x, floorY) {
     shadow(ctx, x + 1, floorY, 18, 2);
-    // جسم الجيتار: قوسين فوق بعض
-    px(ctx, x - 8, floorY - 16, 16, 12, PALETTE.A);
-    px(ctx, x - 7, floorY - 17, 14, 3, PALETTE.A);
-    px(ctx, x - 9, floorY - 10, 18, 6, PALETTE.A);
-    px(ctx, x - 7, floorY - 15, 12, 9, PALETTE.a);
-    px(ctx, x - 6, floorY - 14, 3, 7, 'rgba(255, 240, 200, 0.35)');
-    px(ctx, x - 2, floorY - 12, 6, 6, PALETTE.u);
-    px(ctx, x - 1, floorY - 11, 4, 4, PALETTE.k);
-    px(ctx, x + 4, floorY - 8, 3, 3, PALETTE.u);
-    // الرقبة مايلة على الحيطة
+    // الرقبة
+    const neckG = ctx.createLinearGradient(x + 4, floorY - 33, x + 8, floorY - 17);
+    neckG.addColorStop(0, '#7d5537');
+    neckG.addColorStop(1, '#4a3020');
     for (let i = 0; i < 16; i++) {
-        px(ctx, x + 3 + i * 0.4, floorY - 17 - i, 3, 1, i < 2 ? PALETTE.u : PALETTE.T);
+        roundRect(ctx, x + 3 + i * 0.4, floorY - 17.5 - i, 3.2, 1.05, 0.4);
+        ctx.fillStyle = i < 2 ? '#8d6a4a' : neckG;
+        ctx.fill();
     }
-    px(ctx, x + 8, floorY - 34, 6, 3, PALETTE.u);
-    px(ctx, x + 5, floorY - 22, 1, 10, 'rgba(240, 235, 220, 0.35)');
+    ctx.fillStyle = '#8a6448';
+    roundRect(ctx, x + 7.6, floorY - 35, 6.4, 3.2, 1.1);
+    ctx.fill();
+    // الوتر
+    ctx.fillStyle = 'rgba(244, 236, 224, 0.35)';
+    roundRect(ctx, x + 5.2, floorY - 22, 0.7, 10, 0.35);
+    ctx.fill();
+    // جسم الجيتار
+    const bodyG = ctx.createLinearGradient(x - 9, floorY - 18, x + 9, floorY - 3);
+    bodyG.addColorStop(0, '#e0a95c');
+    bodyG.addColorStop(0.45, '#c68d3b');
+    bodyG.addColorStop(1, '#7d5520');
+    roundRect(ctx, x - 8.6, floorY - 17.4, 17.2, 11, 5);
+    ctx.fillStyle = bodyG;
+    ctx.fill();
+    roundRect(ctx, x - 6.4, floorY - 8.6, 13.6, 5.6, 2.6);
+    ctx.fillStyle = bodyG;
+    ctx.fill();
+    // لمعة
+    ctx.fillStyle = 'rgba(255, 246, 216, 0.24)';
+    roundRect(ctx, x - 6.6, floorY - 16, 2.6, 7, 1.3);
+    ctx.fill();
+    // فتحة الصوت
+    ctx.fillStyle = '#2a1a10';
+    roundRect(ctx, x - 2.2, floorY - 12.4, 6.4, 6.4, 3.2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(198, 141, 59, 0.55)';
+    roundRect(ctx, x - 1.2, floorY - 11.4, 4.4, 4.4, 2.2);
+    ctx.fill();
+    // الجسر
+    ctx.fillStyle = '#aab6c4';
+    roundRect(ctx, x + 3.4, floorY - 9.4, 3.2, 2.6, 0.8);
+    ctx.fill();
 }
 
 function drawDesk(ctx, x, floorY) {
