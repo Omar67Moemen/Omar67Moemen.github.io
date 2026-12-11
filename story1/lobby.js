@@ -3,6 +3,7 @@
 
 import { readSlot, clearSlot, clearAll, SLOT_COUNT, setSlot, currentSlot } from './progress.js?v=9';
 import { drawLogo, sizeLogo } from './logo.js?v=9';
+import { openEditor, applyControls, loadControls } from './controls.js?v=9';
 
 const SETTINGS_KEY = 'rebooted.settings.v1';
 
@@ -154,6 +155,14 @@ export function createLobby(opts) {
                 btn.dataset.armed = '0';
                 btn.textContent = label;
             }, 4000);
+        });
+    }
+
+    const ctrlBtn = document.getElementById('set-controls');
+    if (ctrlBtn) {
+        ctrlBtn.addEventListener('click', function () {
+            settingsEl.classList.add('hidden');
+            openEditor({ onClose: function () { settingsEl.classList.remove('hidden'); } });
         });
     }
 

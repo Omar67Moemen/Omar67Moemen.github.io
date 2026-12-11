@@ -40,8 +40,9 @@
         #wheel .wmark.r { right: 9px; }
 
         /* نط وضرب */
-        #acts { position: absolute; right: 40px; bottom: 22px; display: flex; gap: 14px; align-items: flex-end; }
+        #acts { position: absolute; inset: 0; pointer-events: none; }
         #acts button {
+            pointer-events: auto;
             width: 84px; height: 84px; border-radius: 50%; border: 2px solid rgba(246, 241, 231, 0.28);
             background: rgba(246, 241, 231, 0.12); color: #f6f1e7; font-family: inherit;
             font-size: 27px; line-height: 1; touch-action: none; -webkit-tap-highlight-color: transparent;
@@ -171,6 +172,50 @@
             border: 0; background: linear-gradient(#f0c46a, #d8a545); color: #1a1208; font-weight: 800;
         }
 
+        /* محرر الأزرار */
+        #ctrl-editor {
+            position: fixed; inset: 0; z-index: 40;
+            background: rgba(8, 6, 14, 0.94); touch-action: none;
+        }
+        #ctrl-editor .ce-bar {
+            position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center;
+            justify-content: space-between; gap: 10px; padding: 10px 14px; box-sizing: border-box;
+            background: rgba(16, 12, 24, 0.92); border-bottom: 1px solid rgba(246, 241, 231, 0.12);
+        }
+        #ctrl-editor .ce-title { font-size: 13px; color: #d9cfae; }
+        #ctrl-editor .ce-actions { display: flex; gap: 8px; }
+        #ctrl-editor .ce-actions button {
+            font-family: inherit; font-size: 12.5px; padding: 8px 12px; border-radius: 9px;
+            border: 1px solid rgba(246, 241, 231, 0.22); background: transparent; color: #f6f1e7;
+        }
+        #ctrl-editor .ce-actions button.primary {
+            border: 0; background: linear-gradient(#f0c46a, #d8a545); color: #1a1208; font-weight: 800;
+        }
+        #ce-size {
+            position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px;
+            width: min(420px, 70vw); accent-color: #f0c46a;
+        }
+        #ctrl-editor .ce-node {
+            position: absolute; transform: translate(-50%, -50%);
+            border: 2px dashed rgba(246, 241, 231, 0.45); border-radius: 50%;
+            background: rgba(246, 241, 231, 0.10); color: #f6f1e7;
+            display: flex; align-items: center; justify-content: center; font-size: 12px;
+            cursor: grab; touch-action: none;
+        }
+        #ctrl-editor .ce-node.sel { border-color: #f0c46a; box-shadow: 0 0 0 2px rgba(240, 196, 106, 0.45); }
+        #ctrl-editor .ce-node.small { border-radius: 12px; }
+        #ctrl-editor .ce-ghost-box {
+            position: absolute; bottom: 56px; height: 64px; box-sizing: border-box;
+            border: 1px dashed rgba(240, 196, 106, 0.55); border-radius: 8px;
+            background: rgba(240, 196, 106, 0.07); color: rgba(240, 196, 106, 0.75);
+            font-size: 12px; display: flex; align-items: center; justify-content: center;
+            pointer-events: none;
+        }
+        #ctrl-editor .ce-hint {
+            position: absolute; top: 52px; left: 0; right: 0; text-align: center;
+            font-size: 11.5px; color: #8c8499; pointer-events: none;
+        }
+
         @media (max-width: 560px) {
             .slots { grid-template-columns: repeat(2, 1fr); }
             .slot { min-height: 84px; }
@@ -226,6 +271,10 @@
             <div class="set-row">
                 <span id="set-slot-label">خانة 1</span>
                 <button id="set-wipe-slot" class="set-btn" type="button">امسح تقدم الخانة</button>
+            </div>
+            <div class="set-row">
+                <span>أزرار اللعب</span>
+                <button id="set-controls" class="ghost" type="button" style="font-size:13px;padding:9px 14px">ظبط الأزرار</button>
             </div>
             <div class="set-row">
                 <span>كل الخانات</span>

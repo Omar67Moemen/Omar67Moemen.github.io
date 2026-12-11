@@ -5,6 +5,7 @@
 import { createScene1 } from './story1/scene1.js?v=9';
 import { setSlot } from './story1/progress.js?v=9';
 import { createLobby } from './story1/lobby.js?v=9';
+import { applyControls, loadControls } from './story1/controls.js?v=9';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -202,7 +203,11 @@ function frame(now) {
         if (!paused) scene.update(dt);
         scene.draw(ctx, view);
     }
-    requestAnimationFrame(frame);
+    applyControls(loadControls());
+window.addEventListener('resize', function () { applyControls(loadControls()); });
+requestAnimationFrame(frame);
 }
 
+applyControls(loadControls());
+window.addEventListener('resize', function () { applyControls(loadControls()); });
 requestAnimationFrame(frame);
