@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+    <title>Rebooted</title>
+    <style>
+        html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; }
+        #game { display: block; width: 100vw; height: 100vh; touch-action: none; image-rendering: pixelated; }
+        .pad { position: fixed; bottom: 16px; display: flex; gap: 14px; }
+        .pad.start { left: 16px; }
+        .pad.end { right: 16px; }
+        .pad button {
+            width: 64px; height: 64px; border: 0; border-radius: 32px;
+            background: rgba(246, 241, 231, 0.14); color: #f6f1e7;
+            font-size: 22px; font-family: system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pad button:active { background: rgba(240, 196, 106, 0.45); }
+    </style>
+</head>
+<body>
+    <canvas id="game"></canvas>
+    <div class="pad start"><button id="btn-left" type="button">◀</button></div>
+    <div class="pad end">
+        <button id="btn-action" type="button">✋</button>
+        <button id="btn-right" type="button">▶</button>
+    </div>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>
