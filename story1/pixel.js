@@ -38,7 +38,7 @@ function scaledCtx(ctx, k) {
     });
 }
 
-export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=14';
+export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=15';
 
 export const PALETTE = {
     k: '#0d0a12', K: '#171225', w: '#f4ece0', W: '#cfc6b8',
@@ -873,52 +873,145 @@ function drawDesk(ctx, x, floorY) {
     glow.addColorStop(1, 'rgba(120, 190, 235, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(x - 64, floorY - 94, 128, 110);
-    px(ctx, left, floorY - 20, w, 4, PALETTE.t);
-    px(ctx, left, floorY - 16, w, 1, PALETTE.u);
-    px(ctx, left + 2, floorY - 15, 3, 15, PALETTE.T);
-    px(ctx, left + w - 5, floorY - 15, 3, 15, PALETTE.T);
-    px(ctx, left + w - 18, floorY - 15, 14, 11, PALETTE.T);
-    px(ctx, left + w - 16, floorY - 13, 10, 2, PALETTE.u);
-    px(ctx, left + w - 16, floorY - 9, 10, 2, PALETTE.u);
-    // شاشة
-    px(ctx, x - 17, floorY - 40, 24, 17, PALETTE.n);
-    px(ctx, x - 16, floorY - 39, 22, 15, PALETTE.k);
-    px(ctx, x - 15, floorY - 38, 20, 13, '#12303f');
+    // السطح
+    const topG = ctx.createLinearGradient(left, floorY - 20, left, floorY - 15);
+    topG.addColorStop(0, '#8a6142');
+    topG.addColorStop(0.4, '#6d4a30');
+    topG.addColorStop(1, '#3a2618');
+    roundRect(ctx, left, floorY - 20.4, w, 5, 1);
+    ctx.fillStyle = topG;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 226, 190, 0.18)';
+    roundRect(ctx, left + 1, floorY - 20, w - 2, 0.9, 0.45);
+    ctx.fill();
+    // الأرجل
+    const legG = ctx.createLinearGradient(left, floorY - 15, left + 4, floorY);
+    legG.addColorStop(0, '#5a3c26');
+    legG.addColorStop(1, '#25170e');
+    ctx.fillStyle = legG;
+    roundRect(ctx, left + 2, floorY - 15.4, 3.2, 15.4, 0.8);
+    ctx.fill();
+    roundRect(ctx, left + w - 5.2, floorY - 15.4, 3.2, 15.4, 0.8);
+    ctx.fill();
+    // الدرج
+    const drG = ctx.createLinearGradient(left + w - 18, floorY - 15, left + w - 4, floorY - 4);
+    drG.addColorStop(0, '#6d4a30');
+    drG.addColorStop(1, '#33210f');
+    roundRect(ctx, left + w - 18, floorY - 15, 14, 11, 1);
+    ctx.fillStyle = drG;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 226, 190, 0.14)';
+    roundRect(ctx, left + w - 16.4, floorY - 13.4, 10.8, 1.6, 0.8);
+    ctx.fill();
+    roundRect(ctx, left + w - 16.4, floorY - 9.6, 10.8, 1.6, 0.8);
+    ctx.fill();
+    ctx.fillStyle = '#c8a06a';
+    roundRect(ctx, left + w - 12.2, floorY - 7.6, 2.6, 0.9, 0.45);
+    ctx.fill();
+    // الشاشة
+    const bezG = ctx.createLinearGradient(x - 17, floorY - 40, x + 7, floorY - 23);
+    bezG.addColorStop(0, '#4a5464');
+    bezG.addColorStop(1, '#232a36');
+    roundRect(ctx, x - 17, floorY - 40.4, 24, 17.4, 1.6);
+    ctx.fillStyle = bezG;
+    ctx.fill();
+    const scrG = ctx.createLinearGradient(x - 15, floorY - 38.6, x + 5, floorY - 24);
+    scrG.addColorStop(0, '#1b4a5e');
+    scrG.addColorStop(1, '#0e2833');
+    roundRect(ctx, x - 15.4, floorY - 38.8, 20.8, 14, 1);
+    ctx.fillStyle = scrG;
+    ctx.fill();
     const rnd = seeded(5);
     for (let i = 0; i < 6; i++) {
-        px(ctx, x - 14, floorY - 37 + i * 2, 4 + Math.floor(rnd() * 13), 1, i % 3 === 0 ? 'rgba(134, 215, 234, 0.85)' : 'rgba(150, 220, 200, 0.45)');
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(134, 215, 234, 0.85)' : 'rgba(150, 220, 200, 0.45)';
+        roundRect(ctx, x - 14, floorY - 37 + i * 2, 4 + Math.floor(rnd() * 13), 0.9, 0.45);
+        ctx.fill();
     }
-    px(ctx, x - 6, floorY - 23, 3, 3, PALETTE.n);
-    px(ctx, x - 9, floorY - 21, 9, 1, PALETTE.n);
-    // كيبورد وكوباية
-    px(ctx, x - 16, floorY - 19, 15, 3, PALETTE.M);
-    px(ctx, x - 15, floorY - 19, 13, 1, PALETTE.m);
-    px(ctx, x + 2, floorY - 19, 4, 3, PALETTE.M);
-    px(ctx, x + 9, floorY - 23, 5, 5, '#e7e0d4');
-    px(ctx, x + 10, floorY - 24, 3, 1, PALETTE.m);
-    // كرسي
-    px(ctx, x + 15, floorY - 24, 11, 3, PALETTE.P);
-    px(ctx, x + 16, floorY - 21, 2, 21, PALETTE.P);
-    px(ctx, x + 23, floorY - 21, 2, 21, PALETTE.P);
-    px(ctx, x + 15, floorY - 36, 3, 13, PALETTE.P);
-    // لمبة المكتب: مصدر النور الدافي في نص الكادر
+    ctx.fillStyle = 'rgba(140, 200, 230, 0.12)';
+    roundRect(ctx, x - 15, floorY - 38.4, 20, 3, 1);
+    ctx.fill();
+    // حامل الشاشة
+    ctx.fillStyle = '#3b4453';
+    roundRect(ctx, x - 6.4, floorY - 23, 3, 3, 0.8);
+    ctx.fill();
+    roundRect(ctx, x - 9.4, floorY - 21.2, 9.4, 1.4, 0.7);
+    ctx.fill();
+    // كيبورد
+    const kbG = ctx.createLinearGradient(x - 16, floorY - 19, x - 16, floorY - 15);
+    kbG.addColorStop(0, '#9aa6b6');
+    kbG.addColorStop(1, '#4f5866');
+    roundRect(ctx, x - 16, floorY - 19.2, 15.4, 3.4, 0.8);
+    ctx.fillStyle = kbG;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(30, 36, 46, 0.5)';
+    for (let r = 0; r < 2; r++) {
+        roundRect(ctx, x - 15.2, floorY - 18.4 + r * 1.2, 13.8, 0.6, 0.3);
+        ctx.fill();
+    }
+    // ماوس وكوباية
+    const msG = ctx.createRadialGradient(x + 3.6, floorY - 18, 0.4, x + 4, floorY - 17.6, 2.6);
+    msG.addColorStop(0, '#b3bfcd');
+    msG.addColorStop(1, '#5c6673');
+    roundRect(ctx, x + 2, floorY - 19.2, 4, 3.4, 1.7);
+    ctx.fillStyle = msG;
+    ctx.fill();
+    ctx.fillStyle = '#efe7da';
+    roundRect(ctx, x + 9, floorY - 23, 5, 5, 1.2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(120, 84, 52, 0.55)';
+    roundRect(ctx, x + 9.6, floorY - 21.4, 3.8, 3, 0.8);
+    ctx.fill();
+    ctx.fillStyle = '#aab6c4';
+    roundRect(ctx, x + 10, floorY - 24, 3, 1, 0.5);
+    ctx.fill();
+    // الكرسي
+    const chG = ctx.createLinearGradient(x + 15, floorY - 37, x + 27, floorY);
+    chG.addColorStop(0, '#6c4f7c');
+    chG.addColorStop(1, '#33224a');
+    roundRect(ctx, x + 14.6, floorY - 24.4, 11.6, 3.4, 1.6);
+    ctx.fillStyle = chG;
+    ctx.fill();
+    roundRect(ctx, x + 16, floorY - 21, 2.2, 21, 1);
+    ctx.fill();
+    roundRect(ctx, x + 22.8, floorY - 21, 2.2, 21, 1);
+    ctx.fill();
+    roundRect(ctx, x + 14.6, floorY - 36.4, 3.2, 13.4, 1.4);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    roundRect(ctx, x + 15.4, floorY - 35.4, 1.4, 11, 0.7);
+    ctx.fill();
+    // لمبة المكتب
     const lx = x + 18;
     const ly = floorY - 20;
-    px(ctx, lx - 2, ly - 1, 5, 2, PALETTE.M);
-    px(ctx, lx, ly - 8, 1, 7, PALETTE.M);
-    px(ctx, lx - 4, ly - 14, 9, 3, PALETTE.A);
-    px(ctx, lx - 3, ly - 13, 7, 2, PALETTE.a);
-    px(ctx, lx - 2, ly - 11, 5, 2, '#fff0c0');
+    ctx.fillStyle = '#8d99a8';
+    roundRect(ctx, lx - 2.4, ly - 1.6, 5, 2, 0.8);
+    ctx.fill();
+    roundRect(ctx, lx - 0.5, ly - 9, 1.2, 7.6, 0.6);
+    ctx.fill();
+    const shadeG = ctx.createLinearGradient(lx - 4.4, ly - 15, lx + 4.6, ly - 10);
+    shadeG.addColorStop(0, '#f3c86e');
+    shadeG.addColorStop(1, '#a3701f');
+    roundRect(ctx, lx - 4.4, ly - 15, 9, 3.4, 1.6);
+    ctx.fillStyle = shadeG;
+    ctx.fill();
+    ctx.fillStyle = '#fff2c8';
+    roundRect(ctx, lx - 3, ly - 11.8, 6, 1.6, 0.8);
+    ctx.fill();
     const warmGlow = ctx.createRadialGradient(lx, ly - 10, 3, lx, ly - 10, 62);
     warmGlow.addColorStop(0, 'rgba(255, 196, 120, 0.34)');
     warmGlow.addColorStop(0.45, 'rgba(255, 180, 100, 0.14)');
     warmGlow.addColorStop(1, 'rgba(255, 180, 100, 0)');
     ctx.fillStyle = warmGlow;
     ctx.fillRect(lx - 66, ly - 76, 132, 110);
-    px(ctx, lx - 6, floorY - 18, 12, 2, 'rgba(255, 200, 130, 0.20)');
+    ctx.fillStyle = 'rgba(255, 205, 140, 0.20)';
+    roundRect(ctx, lx - 6, floorY - 18.6, 12, 1.6, 0.8);
+    ctx.fill();
     // كابل
-    px(ctx, x - 22, floorY - 2, 18, 1, PALETTE.k);
-    px(ctx, x - 2, floorY - 1, 24, 1, PALETTE.k);
+    ctx.fillStyle = '#0d0a12';
+    roundRect(ctx, x - 22, floorY - 2.4, 18, 1.2, 0.6);
+    ctx.fill();
+    roundRect(ctx, x - 2, floorY - 1.4, 24, 1.2, 0.6);
+    ctx.fill();
 }
 
 function drawDoor(ctx, x, floorY) {
@@ -926,21 +1019,63 @@ function drawDoor(ctx, x, floorY) {
     const h = 52;
     const left = x - w / 2;
     const top = floorY - h;
-    px(ctx, left - 3, top - 3, w + 6, h + 3, PALETTE.T);
-    px(ctx, left - 3, top - 3, w + 6, 1, PALETTE.t);
-    px(ctx, left, top, w, h, PALETTE.P);
-    px(ctx, left + 1, top + 2, w - 2, 20, PALETTE.p);
-    px(ctx, left + 1, top + 26, w - 2, 20, PALETTE.p);
-    px(ctx, left + 1, top + 2, w - 2, 1, 'rgba(255, 255, 255, 0.1)');
-    px(ctx, left + w - 5, top + 24, 2, 2, PALETTE.a);
+    // الحلقة الخشبية
+    const frameG = ctx.createLinearGradient(left - 3, top, left + w + 3, floorY);
+    frameG.addColorStop(0, '#6d4b30');
+    frameG.addColorStop(0.5, '#4a3020');
+    frameG.addColorStop(1, '#2b1a10');
+    roundRect(ctx, left - 3, top - 3.4, w + 6, h + 3.4, 1.4);
+    ctx.fillStyle = frameG;
+    ctx.fill();
+    // الباب
+    const doorG = ctx.createLinearGradient(left, top, left + w, floorY);
+    doorG.addColorStop(0, '#5c4374');
+    doorG.addColorStop(0.45, '#48335b');
+    doorG.addColorStop(1, '#2d2040');
+    roundRect(ctx, left, top, w, h, 1);
+    ctx.fillStyle = doorG;
+    ctx.fill();
+    // ضلفتان
+    ctx.fillStyle = 'rgba(18, 12, 26, 0.35)';
+    roundRect(ctx, left + 1.6, top + 3, w - 3.2, 19.5, 1);
+    ctx.fill();
+    roundRect(ctx, left + 1.6, top + 27, w - 3.2, 20.5, 1);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(214, 196, 236, 0.10)';
+    roundRect(ctx, left + 2.2, top + 3.6, w - 4.4, 1, 0.5);
+    ctx.fill();
+    roundRect(ctx, left + 2.2, top + 27.6, w - 4.4, 1, 0.5);
+    ctx.fill();
+    // لمعة على الحرف
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+    roundRect(ctx, left + 1.2, top + 1.4, 1.6, h - 3, 0.8);
+    ctx.fill();
+    // المقبض
+    const hG = ctx.createRadialGradient(left + w - 4, top + 25, 0.3, left + w - 4, top + 25, 2.6);
+    hG.addColorStop(0, '#ffe6a8');
+    hG.addColorStop(1, '#c68d3b');
+    roundRect(ctx, left + w - 5.4, top + 23.6, 2.6, 2.6, 1.3);
+    ctx.fillStyle = hG;
+    ctx.fill();
+    // نور من تحت الباب
     const g = ctx.createRadialGradient(x, floorY, 2, x, floorY, 20);
     g.addColorStop(0, 'rgba(255, 190, 120, 0.40)');
     g.addColorStop(1, 'rgba(255, 190, 120, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(x - 20, floorY - 10, 40, 18);
-    px(ctx, left + 1, floorY - 1, w - 2, 1, 'rgba(255, 200, 140, 0.6)');
-    px(ctx, left - 6, floorY + 1, w + 12, 3, PALETTE.P);
-    px(ctx, left - 4, floorY + 2, w + 8, 1, PALETTE.p);
+    ctx.fillStyle = 'rgba(255, 205, 145, 0.55)';
+    roundRect(ctx, left + 1, floorY - 1.4, w - 2, 1.2, 0.6);
+    ctx.fill();
+    // العتبة
+    const thG = ctx.createLinearGradient(left - 6, floorY, left - 6, floorY + 4);
+    thG.addColorStop(0, '#5c4374');
+    thG.addColorStop(1, '#241a33');
+    roundRect(ctx, left - 6, floorY + 1, w + 12, 3.4, 1);
+    ctx.fillStyle = thG;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    roundRect(ctx, left - 4.6, floorY + 1.6, w + 9, 0.8, 0.4);
+    ctx.fill();
 }
 
 function drawRug(ctx, x, floorY, H) {
@@ -1129,7 +1264,7 @@ function drawCyber(ctx, worldW, floorY, H, byKind, stage) {
     const st = (stage | 0);
     const upgraded = st >= 2;
     const rnd = seeded(91);
-    const doorX = 1200;
+    const doorX = 1200 / ART;
     const deskX = byKind.desk ? byKind.desk.x : 1030;
     const winX = byKind.window ? byKind.window.x : 240;
 
@@ -1575,7 +1710,7 @@ export function buildRoom(worldW, H, floorY, props, opts) {
         const r0 = drawTVBody(ctx, at(byKind.tv.x), fy);
         tvRect = { left: r0.left * ART, top: r0.top * ART, width: r0.width * ART, height: r0.height * ART };
     }
-    drawDoor(ctx, 1200, fy);
+    drawDoor(ctx, 1200 / ART, fy);   // الباب كان بيتحسب بوحدات غلط فكان بره الكادر
     drawLamp(ctx, 640, fy);
     drawCyber(ctx, w, fy, h, byKind, stage);
     drawFuturistic(ctx, w, fy, h, byKind, stage);
