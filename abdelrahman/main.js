@@ -17921,22 +17921,21 @@ function buildCorridor2() {
           ctx2.arc(gx, gy, rad, 0, Math.PI * 2);
           ctx2.fill();
           ctx2.restore();
-          // a bouncing pixel arrow: head + short shaft, pointing down at the screen
-          const bob = Math.round(Math.sin(clock * 2.4) * 3);
+          // a plain bouncing pixel chevron: flat triangle head + thin shaft
+          const bob = Math.round(Math.sin(clock * 2.4) * 2.5);
           const cell = 2;
-          const ARROW = ["....#....", "...###...", "..#####..", ".#######.", "#########", "...###...", "...###..."];
-          const ay = Math.round(gy - 44 + bob);
+          const ROWS = [9, 7, 7, 5, 5, 3, 3, 1, 3, 3];
+          const ay = Math.round(gy - 42 + bob);
           ctx2.save();
-          for (let r3 = 0; r3 < ARROW.length; r3++) {
-            for (let c3 = 0; c3 < ARROW[r3].length; c3++) {
-              if (ARROW[r3][c3] !== "#") continue;
-              const px2 = gx - 4 * cell + c3 * cell;
-              const py2 = ay + r3 * cell;
-              ctx2.fillStyle = "rgba(8, 20, 26, 0.85)";
-              ctx2.fillRect(px2 - 1, py2 - 1, cell + 2, cell + 2);
-              ctx2.fillStyle = "rgba(200, 250, 255, " + (0.75 + 0.25 * pl).toFixed(3) + ")";
-              ctx2.fillRect(px2, py2, cell, cell);
-            }
+          ctx2.fillStyle = "rgba(6, 14, 20, 0.9)";
+          for (let r3 = 0; r3 < ROWS.length; r3++) {
+            const w3 = ROWS[r3] * cell;
+            ctx2.fillRect(Math.round(gx - w3 / 2) - 1, ay + r3 * cell - 1, w3 + 2, cell + 2);
+          }
+          ctx2.fillStyle = "rgba(210, 250, 255, " + (0.8 + 0.2 * pl).toFixed(3) + ")";
+          for (let r3 = 0; r3 < ROWS.length; r3++) {
+            const w3 = ROWS[r3] * cell;
+            ctx2.fillRect(Math.round(gx - w3 / 2), ay + r3 * cell, w3, cell);
           }
           ctx2.restore();
         }
