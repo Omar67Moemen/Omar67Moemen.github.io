@@ -13395,11 +13395,19 @@ function buildCorridor2() {
     const pose = o.pose || "idle";
     const lean = pose === "windup" ? -5 : pose === "strike" ? 7 : 0;
     const step = o.moving ? Math.floor(ph * 6) % 2 : Math.floor(ph * 3) % 2;
-    const breathe = o.moving ? 0 : Math.floor(ph * 3) % 2;
+    const tNow = typeof o.t === "number" ? o.t : 0;
+    // machine timing: the body snaps between two heights instead of easing, no breathing
+    const mechBob = o.moving ? (step ? 0 : 1) : 0;
+    const breathe = 0;
+    // idle life: a hard head tilt every ~2.5s, and the red eye sweeps side to side
+    const idleTick = Math.floor(tNow * 0.4) % 3;
+    const headTilt = o.moving || pose !== "idle" ? 0 : idleTick === 0 ? 1 : idleTick === 2 ? -1 : 0;
+    const eyeShift = o.moving ? 0 : Math.floor(tNow * 1.6) % 3 - 1;
+    const hitFlash = typeof o.hit === "number" && o.hit > 0 ? Math.min(1, o.hit * 2) : 0;
     const px1 = function(dx, dy, w2, h2, c, leanOff) {
       const lo = leanOff == null ? (dy < -12 ? lean : 0) : leanOff;
       const bx = flip ? cx - dx - w2 : cx + dx;
-      px(ctx2, bx + (flip ? -lo : lo), fy + dy, w2, h2, c);
+      px(ctx2, bx + (flip ? -lo : lo), fy + dy - mechBob, w2, h2, c);
     };
     if (step) {
       px1(-6, -13, 5, 13, SALEM.leg);
@@ -13432,14 +13440,58 @@ function buildCorridor2() {
     px1(-10, -30 - breathe, 3, 3, SALEM.dark);
     px1(7, -30 - breathe, 3, 3, SALEM.dark);
     px1(-3, -32 - breathe, 6, 3, SALEM.skinDark);
-    px1(-6, -44 - breathe, 12, 12, SALEM.skin);
-    px1(-6, -44 - breathe, 12, 3, SALEM.hair);
-    px1(-7, -43 - breathe, 2, 8, SALEM.hair);
-    px1(6, -41 - breathe, 2, 6, SALEM.skinShade);
-    px1(-5, -39 - breathe, 10, 2, SALEM.skinShade);
-    px1(-4, -40 - breathe, 3, 2, SALEM.eye);
+    px1(-6 + headTilt, -44 - breathe, 12, 12, SALEM.skin);
+    px1(-6 + headTilt, -44 - breathe, 12, 3, SALEM.hair);
+    px1(-7 + headTilt, -43 - breathe, 2, 8, SALEM.hair);
+    px1(6 + headTilt, -41 - breathe, 2, 6, SALEM.skinShade);
+    px1(-5 + headTilt, -39 - breathe, 10, 2, SALEM.skinShade);
+    px1(-4 + headTilt + eyeShift, -40 - breathe, 3, 2, SALEM.eye);
     px1(1, -40 - breathe, 2, 1, SALEM.skinDark);
     px1(-2, -35 - breathe, 4, 1, SALEM.skinDark);
+    // articulated striking arm: upper arm + forearm as rotated segments from the shoulder, fist at the end
+    {
+      const a = typeof o.arm === "number" ? Math.max(-1, Math.min(1, o.arm)) : 0;
+      const IDLE_SH = 1.45, IDLE_EL = -0.25;
+      const WIND_SH = -1.95, WIND_EL = -1.35;
+      const HIT_SH = 0.0, HIT_EL = 0.0;
+      let shA, elA;
+      if (a < 0) {
+        const u = -a;
+        shA = IDLE_SH + (WIND_SH - IDLE_SH) * u;
+        elA = IDLE_EL + (WIND_EL - IDLE_EL) * u;
+      } else {
+        const u = a;
+        shA = IDLE_SH + (HIT_SH - IDLE_SH) * u;
+        elA = IDLE_EL + (HIT_EL - IDLE_EL) * u;
+      }
+      const dirA = flip ? -1 : 1;
+      ctx2.save();
+      ctx2.translate(cx + dirA * 6, fy - 27 - breathe);
+      ctx2.scale(dirA, 1);
+      ctx2.rotate(shA * dirA);
+      ctx2.fillStyle = SALEM.body;
+      ctx2.fillRect(0, -2, 8, 4);
+      ctx2.fillStyle = SALEM.bodyShade;
+      ctx2.fillRect(0, 1, 8, 1);
+      ctx2.translate(8, 0);
+      ctx2.rotate(elA * dirA);
+      ctx2.fillStyle = SALEM.body;
+      ctx2.fillRect(0, -2, 8, 4);
+      ctx2.fillStyle = SALEM.bodyShade;
+      ctx2.fillRect(0, 1, 8, 1);
+      ctx2.fillStyle = SALEM.skin;
+      ctx2.fillRect(7, -3, 5, 6);
+      ctx2.fillStyle = SALEM.skinDark;
+      ctx2.fillRect(7, 2, 5, 1);
+      ctx2.restore();
+    }
+    if (hitFlash > 0) {
+      ctx2.save();
+      ctx2.globalCompositeOperation = "lighter";
+      ctx2.fillStyle = "rgba(255, 190, 190, " + (0.3 * hitFlash).toFixed(3) + ")";
+      ctx2.fillRect(cx - 10, fy - 46 - mechBob, 20, 44);
+      ctx2.restore();
+    }
     ctx2.save();
     ctx2.globalCompositeOperation = "lighter";
     const ey = fy - 40 - breathe;
@@ -16592,7 +16644,7 @@ function buildCorridor2() {
       button: { amp: 0, dur: 0.3, dir: 1, lunge: 24, kind: "hammer" },
       side: { amp: 52, dur: 0.38, dir: -1, lunge: 58, kind: "lunge" }
     };
-    let qteMotion = QTE_MOTION.punch, salemPose = "idle", arthurPose = null;
+    let qteMotion = QTE_MOTION.punch, salemPose = "idle", arthurPose = null, armPose = 0;
     function pickQteMotion() {
       if (qteChain === "esc") return QTE_MOTION.side;
       if (qteChain === "elev") return QTE_MOTION.button;
@@ -17326,6 +17378,7 @@ function buildCorridor2() {
           if (drips2.length > 90) drips2.shift();
         }
       }
+      if (stage !== "qte1" && stage !== "qte2" && stage !== "qte3") armPose = 0;
       if (recoilX !== 0) {
         recoilX *= Math.pow(0.0005, dt3);
         if (Math.abs(recoilX) < 0.25) recoilX = 0;
@@ -17516,6 +17569,9 @@ function buildCorridor2() {
         qteSwingT += dt3;
         salemPose = qteSwingT < 0.62 ? "windup" : qteSwingT < 0.9 ? "strike" : "recover";
         salemPush = qteSwingT < 0.62 ? -4 : qteSwingT < 0.9 ? 9 : 0;
+        if (qteSwingT < 0.62) armPose = -Math.min(1, qteSwingT / 0.62);
+        else if (qteSwingT < 0.9) armPose = Math.min(1, (qteSwingT - 0.62) / 0.28);
+        else armPose = Math.max(0, 1 - (qteSwingT - 0.9) / 0.35);
         if (qteDodge > 0) {
           const dp = Math.min(1, Math.max(0, 1 - qteDodge / qteMotion.dur));
           arthurPose = { rot: (qteMotion.dir < 0 ? -1 : 1) * 12 * Math.sin(Math.PI * dp), squash: 1 - 0.12 * Math.sin(Math.PI * dp) };
@@ -17811,7 +17867,10 @@ function buildCorridor2() {
           phase: salem.phase,
           moving: salem.moving,
           strike: salemStrike,
-          pose: salemPose
+          pose: salemPose,
+          arm: armPose,
+          t: clock,
+          hit: wHit
         });
       }
       for (let i2 = 0; i2 < drips2.length; i2++) {
