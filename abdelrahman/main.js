@@ -13426,16 +13426,13 @@ function buildCorridor2() {
     px1(-8, -13 - breathe, 16, 1, SALEM.dark);
     px1(-1, -28 - breathe, 1, 15, SALEM.bodyShade);
     px1(2, -26 - breathe, 2, 2, SALEM.eye);
+    // the striking arm replaces the static arm on the facing side
     if (step) {
-      px1(-11, -28 - breathe, 4, 12, SALEM.body);
-      px1(-11, -17 - breathe, 3, 3, SALEM.skinShade);
-      px1(8, -27 - breathe, 4, 10, SALEM.bodyShade);
-      px1(8, -18 - breathe, 3, 3, SALEM.skin);
+      if (flip) { px1(-11, -28 - breathe, 4, 12, SALEM.body); px1(-11, -17 - breathe, 3, 3, SALEM.skinShade); }
+      else { px1(8, -27 - breathe, 4, 10, SALEM.bodyShade); px1(8, -18 - breathe, 3, 3, SALEM.skin); }
     } else {
-      px1(-11, -27 - breathe, 4, 11, SALEM.bodyShade);
-      px1(-11, -17 - breathe, 3, 3, SALEM.skin);
-      px1(8, -28 - breathe, 4, 11, SALEM.body);
-      px1(8, -18 - breathe, 3, 3, SALEM.skinShade);
+      if (flip) { px1(-11, -27 - breathe, 4, 11, SALEM.bodyShade); px1(-11, -17 - breathe, 3, 3, SALEM.skin); }
+      else { px1(8, -28 - breathe, 4, 11, SALEM.body); px1(8, -18 - breathe, 3, 3, SALEM.skinShade); }
     }
     px1(-10, -30 - breathe, 3, 3, SALEM.dark);
     px1(7, -30 - breathe, 3, 3, SALEM.dark);
@@ -13464,25 +13461,35 @@ function buildCorridor2() {
         shA = IDLE_SH + (HIT_SH - IDLE_SH) * u;
         elA = IDLE_EL + (HIT_EL - IDLE_EL) * u;
       }
-      const dirA = flip ? -1 : 1;
+      // the sprite art faces left when not flipped, so the arm sits on that side
+      const dirA = flip ? 1 : -1;
       ctx2.save();
       ctx2.translate(cx + dirA * 6, fy - 27 - breathe);
       ctx2.scale(dirA, 1);
       ctx2.rotate(shA * dirA);
-      ctx2.fillStyle = SALEM.body;
-      ctx2.fillRect(0, -2, 8, 4);
-      ctx2.fillStyle = SALEM.bodyShade;
-      ctx2.fillRect(0, 1, 8, 1);
+      // shoulder cap so the limb reads as jointed
+      ctx2.fillStyle = "#1a1822";
+      ctx2.fillRect(-2, -4, 5, 8);
+      ctx2.fillStyle = "#4a4557";
+      ctx2.fillRect(-1, -3, 4, 6);
+      ctx2.fillStyle = "#1a1822";
+      ctx2.fillRect(0, -4, 9, 8);
+      ctx2.fillStyle = "#4a4557";
+      ctx2.fillRect(0, -3, 8, 6);
+      ctx2.fillStyle = "#6b6480";
+      ctx2.fillRect(0, -3, 8, 1);
       ctx2.translate(8, 0);
       ctx2.rotate(elA * dirA);
-      ctx2.fillStyle = SALEM.body;
-      ctx2.fillRect(0, -2, 8, 4);
-      ctx2.fillStyle = SALEM.bodyShade;
-      ctx2.fillRect(0, 1, 8, 1);
+      ctx2.fillStyle = "#1a1822";
+      ctx2.fillRect(0, -4, 9, 8);
+      ctx2.fillStyle = "#544e63";
+      ctx2.fillRect(0, -3, 8, 6);
+      ctx2.fillStyle = "#6b6480";
+      ctx2.fillRect(0, -3, 8, 1);
       ctx2.fillStyle = SALEM.skin;
-      ctx2.fillRect(7, -3, 5, 6);
-      ctx2.fillStyle = SALEM.skinDark;
-      ctx2.fillRect(7, 2, 5, 1);
+      ctx2.fillRect(7, -3, 6, 7);
+      ctx2.fillStyle = SALEM.skinShade;
+      ctx2.fillRect(7, 3, 6, 1);
       ctx2.restore();
     }
     if (hitFlash > 0) {
@@ -17378,7 +17385,7 @@ function buildCorridor2() {
           if (drips2.length > 90) drips2.shift();
         }
       }
-      if (stage !== "qte1" && stage !== "qte2" && stage !== "qte3") armPose = 0;
+      if (stage !== "qte1" && stage !== "qte2" && stage !== "qte3" && stage !== "kill") armPose = 0;
       if (recoilX !== 0) {
         recoilX *= Math.pow(0.0005, dt3);
         if (Math.abs(recoilX) < 0.25) recoilX = 0;
@@ -17508,6 +17515,19 @@ function buildCorridor2() {
         killT += dt3;
         moveArthur(dt3, 0, 0);
         arthur.facing = 1;
+        salem.facing = 1;
+        // the same strike, looped: wind-up starts 0.62s before each hit lands
+        let killSwing = 0;
+        for (let i2 = 0; i2 < KILL_HITS.length; i2++) {
+          const hitAt = KILL_HITS[i2];
+          const startAt = hitAt - 0.62;
+          if (killT >= startAt && killT <= hitAt + 0.5) {
+            const q2 = killT - startAt;
+            killSwing = q2 < 0.62 ? -Math.min(1, q2 / 0.62) : q2 < 0.9 ? Math.min(1, (q2 - 0.62) / 0.28) : Math.max(0, 1 - (q2 - 0.9) / 0.4);
+            break;
+          }
+        }
+        armPose = killSwing;
         if (strikeIdx < KILL_HITS.length && killT >= KILL_HITS[strikeIdx]) {
           strikeIdx += 1;
           salemStrike = 1;
