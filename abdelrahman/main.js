@@ -12943,6 +12943,49 @@ function buildHall2(time) {
     ctx.fillStyle = pool;
     ctx.fillRect(dx - 140, fy - 20, 220, H - fy + 20);
 
+    // ---------- عفش الصالة: كنبات، ترابيزة، زرع، براويز، سجادة ----------
+    const hallSofa = function(x0, w2) {
+      ctx.fillStyle = 'rgba(18, 27, 38, 0.96)';
+      ctx.fillRect(x0, fy - 26, w2, 18);
+      ctx.fillStyle = 'rgba(33, 47, 63, 0.96)';
+      ctx.fillRect(x0 + 3, fy - 22, w2 - 6, 12);
+      ctx.fillStyle = 'rgba(62, 90, 118, 0.9)';
+      ctx.fillRect(x0 + 3, fy - 22, w2 - 6, 2);
+      ctx.fillStyle = 'rgba(12, 18, 26, 0.96)';
+      ctx.fillRect(x0 + 4, fy - 8, 4, 8);
+      ctx.fillRect(x0 + w2 - 8, fy - 8, 4, 8);
+      ctx.fillStyle = 'rgba(120, 200, 230, 0.10)';
+      ctx.fillRect(x0 + 10, fy - 18, 12, 5);
+    };
+    hallSofa(180, 190);
+    hallSofa(560, 150);
+    ctx.fillStyle = 'rgba(22, 32, 44, 0.96)';
+    ctx.fillRect(400, fy - 30, 70, 4);
+    ctx.fillRect(404, fy - 26, 4, 26);
+    ctx.fillRect(462, fy - 26, 4, 26);
+    ctx.fillStyle = 'rgba(80, 200, 210, 0.85)';
+    ctx.fillRect(430, fy - 42, 7, 12);
+    ctx.fillRect(427, fy - 46, 13, 5);
+    const hallPlant = function(px) {
+      ctx.fillStyle = 'rgba(26, 38, 34, 0.96)';
+      ctx.fillRect(px - 8, fy - 12, 16, 12);
+      ctx.fillStyle = 'rgba(46, 120, 96, 0.95)';
+      ctx.fillRect(px - 2, fy - 34, 4, 22);
+      ctx.fillRect(px - 10, fy - 30, 8, 4);
+      ctx.fillRect(px + 2, fy - 26, 9, 4);
+      ctx.fillRect(px - 8, fy - 22, 7, 4);
+    };
+    hallPlant(330); hallPlant(800); hallPlant(1180);
+    for (let fx2 = 0; fx2 < 3; fx2++) {
+      ctx.fillStyle = 'rgba(16, 24, 34, 0.96)';
+      ctx.fillRect(410 + fx2 * 26, 54, 20, 26);
+      ctx.fillStyle = 'rgba(90, 160, 190, 0.35)';
+      ctx.fillRect(413 + fx2 * 26, 57, 14, 20);
+    }
+    ctx.fillStyle = 'rgba(40, 26, 40, 0.5)';
+    ctx.fillRect(160, fy + 4, 620, H - fy - 10);
+    ctx.fillStyle = 'rgba(120, 90, 140, 0.18)';
+    ctx.fillRect(166, fy + 7, 608, 3);
     // ---------- طبقة ظل عامة فوق الحيطة ----------
     const shade = ctx.createLinearGradient(0, 0, 0, fy);
     shade.addColorStop(0, 'rgba(6, 9, 14, 0.45)');
@@ -16401,7 +16444,7 @@ function buildCorridor2() {
     let tvClock = 0;
     let flash = 0;
     let hallCanvas2 = null, corrCanvas2 = null;
-    let hallT = 0, killT = 0, strikeIdx = 0, walkHitIdx = 0, wallT = 0, escT = 0, escDodges = 0;
+    let hallT = 0, killT = 0, strikeIdx = 0, walkHitIdx = 0, wallT = 0, escT = 0, escDodges = 0, goOutT = 0;
     let blood2 = [], pool2 = 0, flash2 = 0, wHit = 0, salemStrike = 0, cut = 0, darkNow = 0, camZoom = 1, camT = 0, qteSwingT = 0, qteDodge = 0, qteBaseX = 0;
     let lookT = 0, frozenT = 0, qteT = 0, qteFails = 0, qteSide = 1, qteResolve = 0, mash = 0, qteAgain = false;
     const QTE_ZONES = [
@@ -17196,7 +17239,13 @@ function buildCorridor2() {
       if (stage === "go-out") {
         const dir = input.left ? -1 : 1;
         moveArthur(dt3, dir, t.walkSpeed);
-        if (arthur.x >= t.doorX - 90) go2("hall");
+        if (arthur.x >= t.doorX - 34) {
+          goOutT += dt3;
+          arthur.moving = true;
+          arthur.facing = 1;
+          arthur.x = Math.min(t.doorX + 14, arthur.x + dt3 * 52);
+          if (goOutT > 0.45) go2("hall");
+        }
       }
       if (stage === "hall") {
         hallT += dt3;
@@ -17395,6 +17444,11 @@ function buildCorridor2() {
         }
         if (corrDodges >= 2 && elevT > 0.35) elevDoor = Math.min(1, elevDoor + dt3 / 0.55);
         if (elevDoor >= 1) figureT = Math.min(1, figureT + dt3 / 0.55);
+        if (figureT > 0.4) {
+          const tx2 = CORR2.doorX - 26;
+          arthur.x += (tx2 - arthur.x) * Math.min(1, dt3 * 2.4);
+          arthur.facing = 1;
+        }
         if (figureT >= 0.9) arthurInside = Math.min(1, arthurInside + dt3 / 0.5);
         if (arthurInside >= 1) go2("end-scene");
       }
@@ -17550,10 +17604,13 @@ function buildCorridor2() {
           ctx2.fillStyle = "rgba(5, 7, 11, " + (0.88 * figureT).toFixed(2) + ")";
           ctx2.fillRect(dx - 14, fy - 42, 20, 42);
           ctx2.fillRect(dx - 12, fy - 50, 16, 10);
-          const armLen = 30 * figureT;
+          const handX = Math.max(dx - 74, Math.round(sx(arthur.x)) + 3);
+          const armLen = Math.max(8, dx - 14 - handX);
           ctx2.fillRect(dx - 14 - armLen, fy - 30, armLen, 5);
-          ctx2.fillStyle = "rgba(5, 7, 11, " + (0.88 * figureT).toFixed(2) + ")";
-          ctx2.fillRect(dx - 14 - armLen, fy - 32, 6, 9);
+          ctx2.fillRect(dx - 14 - armLen - 3, fy - 33, 8, 11);
+          ctx2.fillRect(dx - 14 - armLen - 5, fy - 33, 3, 3);
+          ctx2.fillRect(dx - 14 - armLen - 5, fy - 28, 3, 3);
+          ctx2.fillRect(dx - 14 - armLen - 5, fy - 23, 3, 3);
         }
         const openW = Math.round(ow / 2 * elevDoor);
         ctx2.fillStyle = "#33465c";
@@ -18331,10 +18388,24 @@ function buildCorridor2() {
         const toX = cx;
         const px3 = fromX + (toX - fromX) * t01;
         const py3 = h * 0.34 + t01 * (cy - h * 0.34);
-        ctx2.fillStyle = "#2a3b48";
-        ctx2.fillRect(px3 - 14 * scale, py3 - 10 * scale, 28 * scale, 20 * scale);
-        ctx2.fillStyle = "#0d141c";
-        ctx2.fillRect(px3 - 11 * scale, py3 - 7 * scale, 22 * scale, 14 * scale);
+        if (qteZoneLast % 2 === 1) {
+          ctx2.fillStyle = "#4a3324";
+          ctx2.fillRect(px3 - 12 * scale, py3 - 2 * scale, 24 * scale, 5 * scale);
+          ctx2.fillRect(px3 - 10 * scale, py3 - 16 * scale, 4 * scale, 14 * scale);
+          ctx2.fillRect(px3 + 6 * scale, py3 - 12 * scale, 4 * scale, 10 * scale);
+          ctx2.fillStyle = "#2a1d14";
+          ctx2.fillRect(px3 - 12 * scale, py3 - 2 * scale, 24 * scale, 2 * scale);
+        } else {
+          ctx2.fillStyle = "#2b3a46";
+          ctx2.fillRect(px3 - 15 * scale, py3 - 12 * scale, 30 * scale, 20 * scale);
+          ctx2.fillStyle = "#0b1a24";
+          ctx2.fillRect(px3 - 12 * scale, py3 - 9 * scale, 24 * scale, 14 * scale);
+          ctx2.fillStyle = "rgba(120, 220, 255, 0.35)";
+          ctx2.fillRect(px3 - 11 * scale, py3 - 8 * scale, 22 * scale, 3 * scale);
+          ctx2.fillStyle = "#1b2530";
+          ctx2.fillRect(px3 - 9 * scale, py3 + 8 * scale, 3 * scale, 5 * scale);
+          ctx2.fillRect(px3 + 6 * scale, py3 + 8 * scale, 3 * scale, 5 * scale);
+        }
       } else if (stage === "qte3") {
         const bw = w * 0.5;
         const bh = 14 * scale;
