@@ -13444,10 +13444,17 @@ function buildCorridor2() {
       if (a > 0) { shB += 0.34 * a; elB += 0.22 * a; }
       else if (a < 0) { shB -= 0.18 * -a; elB -= 0.1 * -a; }
       const dirA = flip ? 1 : -1;
-      const drawArm = function(dir, sh, el, tone, toneHi, toneShade) {
+      // a strike has to land: stretch the arm so the fist reaches the body it is aimed at
+      const reach = typeof o.reach === "number" ? o.reach : 0;
+      let lenK = 1;
+      if (a > 0 && reach > 0) {
+        const need = Math.max(21, reach - 12);
+        lenK = Math.min(2.6, 1 + (need / 21 - 1) * a);
+      }
+      const drawArm = function(dir, sh, el, tone, toneHi, toneShade, stretch) {
         ctx2.save();
         ctx2.translate(cx + dir * 6, fy - 27 - breathe);
-        ctx2.scale(dir, 1);
+        ctx2.scale(dir * (stretch || 1), 1);
         ctx2.rotate(sh);
         ctx2.fillStyle = "#1a1822";
         ctx2.fillRect(-2, -4, 5, 8);
@@ -13474,7 +13481,7 @@ function buildCorridor2() {
         ctx2.restore();
       };
       drawArm(-dirA, shB, elB, "#3a3646", "#4d4860", "#2a2734");
-      drawArm(dirA, shA + swing * 0.34, elA, "#4a4557", "#6b6480", "#4a4557");
+      drawArm(dirA, shA + swing * 0.34, elA, "#4a4557", "#6b6480", "#4a4557", lenK);
     }
     px1(-8, -30 - breathe, 16, 18, SALEM.body);
     px1(-8, -30 - breathe, 2, 18, SALEM.bodyShade);
@@ -17894,6 +17901,7 @@ function buildCorridor2() {
           strike: salemStrike,
           pose: salemPose,
           arm: armPose,
+          reach: Math.abs(arthur.x - salem.x) + 3,
           t: clock,
           hit: wHit
         });

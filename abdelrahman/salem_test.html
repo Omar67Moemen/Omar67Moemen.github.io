@@ -1,21 +1,26 @@
 <!doctype html><meta charset="utf-8"><title>salem rig</title>
 <style>html,body{margin:0;background:#0f0e14}canvas{display:block}</style>
-<canvas id="c" width="700" height="250"></canvas>
+<canvas id="c" width="760" height="250"></canvas>
 <script src="salem_test.js"></script>
 <script>
 const c=document.getElementById("c"), ctx=c.getContext("2d");
-const hits=[1.2,3.2,5.2,7.2,9.2];
+const hits=[1.2,3.2];
 function swing(t){let s=0;for(const h of hits){const st=h-0.62;if(t>=st&&t<=h+0.5){const q=t-st;s=q<0.62?-Math.min(1,q/0.62):q<0.9?Math.min(1,(q-0.62)/0.28):Math.max(0,1-(q-0.9)/0.4);break;}}return s;}
-function flash(t){let f=0;for(const h of hits){const d=t-h;if(d>=0&&d<0.25)f=Math.max(f,1-d/0.25);}return f;}
+function target(x,fy){ // rough arthur block: 14 wide, 44 tall
+  ctx.fillStyle="#4b6a7a"; ctx.fillRect(x-7,fy-44,14,44);
+  ctx.fillStyle="#dfe6ea"; ctx.fillRect(x-7,fy-44,14,10);
+}
 function render(t){
-  ctx.fillStyle="#0f0e14"; ctx.fillRect(0,0,700,250);
-  ctx.fillStyle="#1b1a24"; ctx.fillRect(0,210,700,40);
-  ctx.fillStyle="#2a2836"; ctx.fillRect(0,209,700,1);
+  ctx.fillStyle="#0f0e14"; ctx.fillRect(0,0,760,250);
+  ctx.fillStyle="#1b1a24"; ctx.fillRect(0,210,760,40);
   ctx.font="11px monospace"; ctx.fillStyle="#8b8798";
-  ctx.fillText("walk",70,240); ctx.fillText("idle",300,240); ctx.fillText("strike/flash",520,240);
-  drawSalem(ctx,90,210,{moving:true,phase:t*2.2,t:t,arm:0,flip:false});
-  drawSalem(ctx,320,210,{t:t,arm:0,flip:false});
-  drawSalem(ctx,540,210,{t:t,arm:swing(t),hit:flash(t),flip:false});
+  ctx.fillText("reach 26",30,238); ctx.fillText("reach 34",270,238); ctx.fillText("reach 44",520,238);
+  const cases=[[120,26],[380,34],[640,44]];
+  for(const [sx,reach] of cases){
+    const ax=sx-reach;
+    target(ax,210);
+    drawSalem(ctx,sx,210,{t:t,arm:swing(t),reach:reach,flip:false});
+  }
   ctx.fillStyle="#8b8798"; ctx.fillText("t="+t.toFixed(2),8,18);
 }
 window.setT=function(t){render(t);return t;};
