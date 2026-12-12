@@ -75,6 +75,7 @@ function drawSalem(ctx2, x2, floorY, opts) {
       const dirA = flip ? 1 : -1;
       // a strike has to land: stretch the arm so the fist reaches the body it is aimed at
       const reach = typeof o.reach === "number" ? o.reach : 0;
+      const grip = typeof o.grip === "number" ? o.grip : 0;
       let lenK = 1;
       if (a > 0 && reach > 0) {
         const need = Math.max(21, reach - 12);
@@ -103,10 +104,23 @@ function drawSalem(ctx2, x2, floorY, opts) {
         ctx2.fillRect(0, -3, 8, 6);
         ctx2.fillStyle = toneHi;
         ctx2.fillRect(0, -3, 8, 1);
-        ctx2.fillStyle = SALEM.skin;
-        ctx2.fillRect(7, -3, 6, 7);
-        ctx2.fillStyle = SALEM.skinShade;
-        ctx2.fillRect(7, 3, 6, 1);
+        if (grip > 0.5) {
+          // closed hand: fingers curled round what it is holding
+          ctx2.fillStyle = SALEM.skin;
+          ctx2.fillRect(6, -4, 7, 9);
+          ctx2.fillStyle = SALEM.skinShade;
+          ctx2.fillRect(6, -4, 7, 1);
+          ctx2.fillRect(6, 4, 7, 1);
+          ctx2.fillStyle = SALEM.skinDark;
+          ctx2.fillRect(8, -2, 1, 6);
+          ctx2.fillRect(11, -2, 1, 6);
+          ctx2.fillRect(6, 0, 7, 1);
+        } else {
+          ctx2.fillStyle = SALEM.skin;
+          ctx2.fillRect(7, -3, 6, 7);
+          ctx2.fillStyle = SALEM.skinShade;
+          ctx2.fillRect(7, 3, 6, 1);
+        }
         ctx2.restore();
       };
       drawArm(-dirA, shB, elB, "#3a3646", "#4d4860", "#2a2734");

@@ -13446,6 +13446,7 @@ function buildCorridor2() {
       const dirA = flip ? 1 : -1;
       // a strike has to land: stretch the arm so the fist reaches the body it is aimed at
       const reach = typeof o.reach === "number" ? o.reach : 0;
+      const grip = typeof o.grip === "number" ? o.grip : 0;
       let lenK = 1;
       if (a > 0 && reach > 0) {
         const need = Math.max(21, reach - 12);
@@ -13474,10 +13475,23 @@ function buildCorridor2() {
         ctx2.fillRect(0, -3, 8, 6);
         ctx2.fillStyle = toneHi;
         ctx2.fillRect(0, -3, 8, 1);
-        ctx2.fillStyle = SALEM.skin;
-        ctx2.fillRect(7, -3, 6, 7);
-        ctx2.fillStyle = SALEM.skinShade;
-        ctx2.fillRect(7, 3, 6, 1);
+        if (grip > 0.5) {
+          // closed hand: fingers curled round what it is holding
+          ctx2.fillStyle = SALEM.skin;
+          ctx2.fillRect(6, -4, 7, 9);
+          ctx2.fillStyle = SALEM.skinShade;
+          ctx2.fillRect(6, -4, 7, 1);
+          ctx2.fillRect(6, 4, 7, 1);
+          ctx2.fillStyle = SALEM.skinDark;
+          ctx2.fillRect(8, -2, 1, 6);
+          ctx2.fillRect(11, -2, 1, 6);
+          ctx2.fillRect(6, 0, 7, 1);
+        } else {
+          ctx2.fillStyle = SALEM.skin;
+          ctx2.fillRect(7, -3, 6, 7);
+          ctx2.fillStyle = SALEM.skinShade;
+          ctx2.fillRect(7, 3, 6, 1);
+        }
         ctx2.restore();
       };
       drawArm(-dirA, shB, elB, "#3a3646", "#4d4860", "#2a2734");
@@ -16647,7 +16661,7 @@ function buildCorridor2() {
     let flash = 0;
     let hallCanvas2 = null, corrCanvas2 = null;
     let hallT = 0, killT = 0, strikeIdx = 0, walkHitIdx = 0, wallT = 0, escT = 0, escDodges = 0, goOutT = 0, escBreath = false;
-    let blood2 = [], pool2 = 0, flash2 = 0, wHit = 0, salemStrike = 0, cut = 0, darkNow = 0, camZoom = 1, camT = 0, qteSwingT = 0, qteDodge = 0, qteBaseX = 0, recoilX = 0, salemPush = 0;
+    let blood2 = [], pool2 = 0, flash2 = 0, wHit = 0, salemStrike = 0, cut = 0, darkNow = 0, camZoom = 1, camT = 0, qteSwingT = 0, qteDodge = 0, qteBaseX = 0, recoilX = 0, salemPush = 0, gripPose = 0, grabPullX = 0;
     let lookT = 0, frozenT = 0, qteT = 0, qteFails = 0, qteSide = 1, qteResolve = 0, mash = 0, qteAgain = false;
     const QTE_ZONES = [
       { x: 0.26, y: 0.44 }, { x: 0.5, y: 0.42 }, { x: 0.74, y: 0.46 },
@@ -17398,6 +17412,7 @@ function buildCorridor2() {
         }
       }
       if (stage !== "qte1" && stage !== "qte2" && stage !== "qte3" && stage !== "kill") armPose = 0;
+      if (stage !== "kill") gripPose = 0;
       if (recoilX !== 0) {
         recoilX *= Math.pow(0.0005, dt3);
         if (Math.abs(recoilX) < 0.25) recoilX = 0;
@@ -17507,12 +17522,14 @@ function buildCorridor2() {
       }
       if (stage === "hall") {
         hallT += dt3;
+        salem.facing = salem.x < arthur.x ? -1 : 1;
         moveArthur(dt3, 1, 62);
         const walkHits = [0.9, 2, 3.1, 4.1, 5, 5.9];
         while (walkHitIdx < walkHits.length && hallT >= walkHits[walkHitIdx]) {
           walkHitIdx += 1;
           salemStrike = 1;
           wHit = 1;
+          recoilX = arthur.x < salem.x ? -5 : 5;
           shake = Math.max(shake, 0.42);
           sound("strike");
           spawnBlood2(HALL2.deadEndX - 22, HALL2.floorY - 10, 10, 0.8);
@@ -17539,9 +17556,27 @@ function buildCorridor2() {
             break;
           }
         }
+        // step in first so the hand can reach him without a rubber arm
+        if (killT < 0.75) salem.x += ((arthur.x + 46) - salem.x) * Math.min(1, dt3 * 7);
         armPose = killSwing;
+        // the fist closes on him after it lands and drags him toward the robot
+        let grabNow = 0;
+        for (let i3 = 0; i3 < KILL_HITS.length; i3++) {
+          const hAt = KILL_HITS[i3];
+          if (killT >= hAt - 0.04 && killT <= hAt + 0.34) {
+            const g3 = killT - (hAt - 0.04);
+            grabNow = g3 < 0.06 ? g3 / 0.06 : 1 - Math.max(0, (g3 - 0.26) / 0.08);
+            break;
+          }
+        }
+        gripPose = Math.max(0, Math.min(1, grabNow));
+        if (gripPose > 0.15) {
+          armPose = Math.max(armPose, gripPose);
+          if (arthur.x < grabPullX) arthur.x = Math.min(grabPullX, arthur.x + dt3 * 62 * gripPose);
+        }
         if (strikeIdx < KILL_HITS.length && killT >= KILL_HITS[strikeIdx]) {
           strikeIdx += 1;
+          grabPullX = Math.min(salem.x - 22, arthur.x + 5);
           salemStrike = 1;
           wHit = 1;
           flash2 = 1;
@@ -17593,10 +17628,10 @@ function buildCorridor2() {
         arthur.facing = 1;
         if (qteWorld === "corr") {
           salem.x += (arthur.x - 56 - salem.x) * Math.min(1, dt3 * 1.6);
-          salem.facing = 1;
+          salem.facing = -1;
         } else {
           salem.x += (arthur.x + 56 - salem.x) * Math.min(1, dt3 * 1.6);
-          salem.facing = -1;
+          salem.facing = 1;
         }
         qteSwingT += dt3;
         salemPose = qteSwingT < 0.62 ? "windup" : qteSwingT < 0.9 ? "strike" : "recover";
@@ -17902,6 +17937,7 @@ function buildCorridor2() {
           pose: salemPose,
           arm: armPose,
           reach: Math.abs(arthur.x - salem.x) + 3,
+          grip: gripPose,
           t: clock,
           hit: wHit
         });
