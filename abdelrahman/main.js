@@ -16559,7 +16559,7 @@ function buildCorridor2() {
     let tvClock = 0;
     let flash = 0;
     let hallCanvas2 = null, corrCanvas2 = null;
-    let hallT = 0, killT = 0, strikeIdx = 0, walkHitIdx = 0, wallT = 0, escT = 0, escDodges = 0, goOutT = 0;
+    let hallT = 0, killT = 0, strikeIdx = 0, walkHitIdx = 0, wallT = 0, escT = 0, escDodges = 0, goOutT = 0, escBreath = false;
     let blood2 = [], pool2 = 0, flash2 = 0, wHit = 0, salemStrike = 0, cut = 0, darkNow = 0, camZoom = 1, camT = 0, qteSwingT = 0, qteDodge = 0, qteBaseX = 0;
     let lookT = 0, frozenT = 0, qteT = 0, qteFails = 0, qteSide = 1, qteResolve = 0, mash = 0, qteAgain = false;
     const QTE_ZONES = [
@@ -16621,6 +16621,35 @@ function buildCorridor2() {
         if (b.life <= 0) blood2.splice(i2, 1);
       }
     }
+    const VOX_DIR = "sfx/";
+    const voxBuf = {}, voxLoad = {};
+    let voxCtx = null;
+    function voxCtxGet() {
+      if (voxCtx) return voxCtx;
+      try { voxCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { voxCtx = null; }
+      return voxCtx;
+    }
+    function vox(name, gain) {
+      const c = voxCtxGet();
+      if (!c || !name) return;
+      if (!voxBuf[name]) {
+        if (voxLoad[name]) return;
+        voxLoad[name] = true;
+        fetch(VOX_DIR + name + ".wav").then(function(r) { return r.arrayBuffer(); })
+          .then(function(b) { return c.decodeAudioData(b); })
+          .then(function(ab) { voxBuf[name] = ab; })
+          .catch(function() {});
+        return;
+      }
+      try {
+        const src = c.createBufferSource();
+        const g = c.createGain();
+        g.gain.value = gain == null ? 0.32 : gain;
+        src.buffer = voxBuf[name];
+        src.connect(g); g.connect(c.destination);
+        src.start();
+      } catch (e) {}
+    }
     function heartSpeed() {
       const lost = Math.max(0, Math.min(t.hp, t.hp - arthur.hp));
       return Math.max(0.55, 1 - lost * 0.15);
@@ -16639,6 +16668,7 @@ function buildCorridor2() {
       flash2 = 1;
       cut = 1;
       sound("hit");
+      vox("grunt", 0.36);
       qteResolve = 0.85;
       qteAgain = true;
       if (arthur.hp <= 0) {
@@ -17391,6 +17421,7 @@ function buildCorridor2() {
           shake = 1.05 + 0.09 * strikeIdx;
           hitstop = 0.045;
           sound("strike");
+          if (strikeIdx % 2 === 1) vox("lowgroan", 0.28);
           spawnBlood2(HALL2.deadEndX - 22, HALL2.floorY - 10, 12 + strikeIdx * 2, 1.15);
           pool2 = Math.min(30, pool2 + 2.4);
         }
@@ -17447,6 +17478,7 @@ function buildCorridor2() {
           qteDodge = 0.42;
           qteBaseX = arthur.x;
           sound("strike");
+          vox(qteChain === "esc" ? "gasp" : "breath", 0.3);
         }
         if (qteDodge > 0) {
           qteDodge -= dt3;
@@ -17497,12 +17529,15 @@ function buildCorridor2() {
           flash2 = 1;
           sound("hit");
           limp = 1;
+          vox("shout", 0.42);
           spawnBlood2(arthur.x + 6, HALL2.floorY - 12, 20, 1.2);
         }
         if (legT > 1.9) go2("escape");
       }
       if (stage === "escape") {
         escT += dt3;
+        if (escDodges < 3 && escT > 0.55 && !escBreath) { escBreath = true; vox("wheeze", 0.24); }
+        if (escT < 0.4) escBreath = false;
         if (!escQte && escT > 1.75 && escDodges < 3) {
           escQte = true;
           escDodges += 1;
