@@ -16391,16 +16391,21 @@ function buildCorridor2() {
     let lookT = 0, frozenT = 0, qteT = 0, qteFails = 0, qteSide = 1, qteResolve = 0, mash = 0;
     let elevT = 0, elevDoor = 0, figureT = 0, arthurInside = 0, endT = 0, endKnock = false;
     let legT = 0, legDrop = 0, legHit = false;
-    let qteChain = "main", escQte = false;
+    let qteChain = "main", escQte = false, qteWorld = "hall", corrQte = false, deadT = 0;
+    let pilot = false, pilotT = 0;
     const HALL_STOP = 1230;
     let limp = 0, dripT = 0;
     let drips2 = [];
     const QTE_RING = 1.6, QTE_THROW = 1.4, QTE_MASH = 2.6, QTE_MASH_NEED = 8;
     const KILL_HITS = [0.45, 0.85, 1.2, 1.52, 1.82, 2.1, 2.36, 2.6, 2.84, 3.06, 3.28, 3.5];
     function inHall() {
-      return stage === "hall" || stage === "kill" || stage === "look" || stage === "frozen" || stage === "runwall" || stage === "leg" || stage === "qte1" || stage === "qte2" || stage === "qte3" || stage === "escape";
+      const qt = stage === "qte1" || stage === "qte2" || stage === "qte3";
+      if (qt) return qteWorld === "hall";
+      return stage === "hall" || stage === "kill" || stage === "look" || stage === "frozen" || stage === "runwall" || stage === "leg" || stage === "escape";
     }
     function inCorridor() {
+      const qt2 = stage === "qte1" || stage === "qte2" || stage === "qte3";
+      if (qt2) return qteWorld === "corr";
       return stage === "elevator" || stage === "end-scene";
     }
     function spawnBlood2(x2, y2, n, pw) {
@@ -16444,18 +16449,44 @@ function buildCorridor2() {
       flash2 = 1;
       sound("hit");
       qteResolve = 0.85;
+      if (arthur.hp <= 0) {
+        qteResolve = 0;
+        go2("dead");
+      }
+    }
+    function retryEscape() {
+      arthur.hp = t.hp;
+      arthur.down = false;
+      arthur.hurt = 0;
+      limp = 0;
+      dripT = 0;
+      drips2.length = 0;
+      escQte = false;
+      qteChain = "main";
+      qteWorld = "hall";
+      fade = 0;
+      arthur.x = HALL2.deadEndX - 96;
+      salem.x = HALL2.deadEndX - 4;
+      go2("escape");
     }
     function qteNext() {
       if (qteChain === "esc") {
         qteChain = "main";
+        qteWorld = "hall";
         go2("escape");
+        return;
+      }
+      if (qteChain === "elev") {
+        qteChain = "main";
+        qteWorld = "corr";
+        go2("elevator");
         return;
       }
       if (stage === "qte1") {
         qteChain = "main";
         go2("qte2");
-      } else if (stage === "qte2") go2("leg");
-      else if (stage === "qte3") go2("escape");
+      } else if (stage === "qte2") go2("qte3");
+      else if (stage === "qte3") go2("leg");
     }
     function qteTap(pos) {
       if (stage === "elevator") {
@@ -16850,6 +16881,15 @@ function buildCorridor2() {
         if (next === "qte2") sound("rustle");
         if (next === "qte3") sound("hit");
       }
+      if (next === "dead") {
+        deadT = 0;
+        arthur.down = true;
+        arthur.moving = false;
+        arthur.hp = 0;
+        salem.moving = false;
+        sound("hit");
+        shake = 1.2;
+      }
       if (next === "leg") {
         legT = 0;
         legDrop = 0;
@@ -16863,6 +16903,7 @@ function buildCorridor2() {
       }
       if (next === "escape") {
         escT = 0;
+        qteWorld = "hall";
         if (qteChain !== "esc") escQte = false;
         salem.x = arthur.x - 60;
         salem.facing = 1;
@@ -16870,6 +16911,7 @@ function buildCorridor2() {
       }
       if (next === "elevator") {
         arthur.x = CORR2.doorX - 40;
+        qteWorld = "corr";
         arthur.facing = 1;
         arthur.moving = false;
         arthur.hp = t.hp;
@@ -17182,8 +17224,13 @@ function buildCorridor2() {
         qteT += dt3;
         arthur.moving = false;
         arthur.facing = 1;
-        salem.x += (arthur.x + 56 - salem.x) * Math.min(1, dt3 * 1.6);
-        salem.facing = -1;
+        if (qteWorld === "corr") {
+          salem.x += (arthur.x - 56 - salem.x) * Math.min(1, dt3 * 1.6);
+          salem.facing = 1;
+        } else {
+          salem.x += (arthur.x + 56 - salem.x) * Math.min(1, dt3 * 1.6);
+          salem.facing = -1;
+        }
         salem.moving = false;
         if (arthur.hp <= 0) arthur.hurt = Math.max(arthur.hurt, 0.12);
         if (qteResolve > 0) {
@@ -17195,6 +17242,26 @@ function buildCorridor2() {
         } else if (qteT >= (stage === "qte1" ? QTE_RING : QTE_THROW)) {
           qteFail();
         }
+      }
+      if (stage === "dead") {
+        deadT += dt3;
+        arthur.moving = false;
+      }
+      if (pilot || (typeof window !== "undefined" && window.__pilot)) {
+        pilot = true;
+        pilotT += dt3;
+        if (dialogue && dialogue.active && pilotT > 0.7) {
+          dialogue.advance();
+          pilotT = 0;
+        } else if (stage === "explore" && nearProp && pilotT > 0.9) {
+          interact(nearProp);
+          pilotT = 0;
+        }
+        if (stage === "runwall") input.right = true;
+        if ((stage === "qte1" || stage === "qte2") && qteResolve <= 0 && qteT > 0.6) qteTap({ fx: qteSide > 0 ? 0.8 : 0.2 });
+        if (stage === "qte3" && qteResolve <= 0 && Math.floor(qteT * 9) !== Math.floor((qteT - dt3) * 9)) qteTap(null);
+        if (stage === "elevator" && elevT > 0.5 && elevDoor <= 0) qteTap(null);
+        if (stage === "dead" && deadT > 1.1) retryEscape();
       }
       if (stage === "leg") {
         legT += dt3;
@@ -17213,7 +17280,7 @@ function buildCorridor2() {
           limp = 1;
           spawnBlood2(arthur.x + 6, HALL2.floorY - 12, 20, 1.2);
         }
-        if (legT > 1.9) go2("qte3");
+        if (legT > 1.9) go2("escape");
       }
       if (stage === "escape") {
         escT += dt3;
@@ -17237,6 +17304,13 @@ function buildCorridor2() {
         salem.facing = 1;
         salem.moving = true;
         salem.phase = (salem.phase + dt3 * 1.9) % 1;
+        if (!corrQte && elevT > 0.4) {
+          corrQte = true;
+          qteChain = "elev";
+          qteWorld = "corr";
+          go2("qte1");
+          return;
+        }
         if (elevT > 0.35) elevDoor = Math.min(1, elevDoor + dt3 / 0.55);
         if (elevDoor >= 1) figureT = Math.min(1, figureT + dt3 / 0.55);
         if (figureT >= 0.9) arthurInside = Math.min(1, arthurInside + dt3 / 0.5);
@@ -17439,7 +17513,7 @@ function buildCorridor2() {
           phase: arthur.phase * (limp > 0 ? 0.7 : 1),
           moving: arthur.moving,
           breathe: Math.floor(clock * 1.4) % 2 === 0,
-          sprite: arthurSprite()
+          sprite: stage === "dead" ? "dead_1" : arthurSprite()
         });
         if (limp > 0) {
           const ax2 = Math.round(sx(arthur.x));
@@ -18195,6 +18269,12 @@ function buildCorridor2() {
         ctx2.fillStyle = "#ffe9c2";
         ctx2.font = "700 " + Math.round(13 * scale) + "px system-ui, sans-serif";
         ctx2.fillText("دوس بسرعة عشان تتخلص منه", w / 2, by - 16 * scale);
+      } else if (stage === "dead") {
+        if (deadT > 0.9) {
+          ctx2.fillStyle = "rgba(240, 245, 255, 0.92)";
+          ctx2.font = "700 " + Math.round(14 * scale) + "px system-ui, sans-serif";
+          ctx2.fillText("\u062f\u0648\u0633 \u062a\u0627\u0646\u064a \u0639\u0634\u0627\u0646 \u062a\u062c\u0631\u064a \u062a\u0627\u0646\u064a", w / 2, h * 0.8);
+        }
       } else if (stage === "elevator") {
         ctx2.fillStyle = "rgba(240, 250, 255, 0.9)";
         ctx2.font = "700 " + Math.round(13 * scale) + "px system-ui, sans-serif";
@@ -18307,6 +18387,7 @@ function buildCorridor2() {
         drips2.length = 0;
         go2("explore");
         const qs2 = typeof location !== "undefined" && location.search ? location.search : "";
+        pilot = /pilot=1/.test(qs2);
         const m2 = qs2.match(/beat=([a-z0-9]+)/);
         if (m2) {
           const beat = m2[1];
@@ -18346,12 +18427,20 @@ function buildCorridor2() {
       get airborne() {
         return jair || jantic > 0;
       },
-      advance() {
+      advance(pos) {
         if (dialogue && dialogue.active) {
           dialogue.advance();
           return;
         }
-        if (stage === "explore" && nearProp) interact(nearProp);
+        if (stage === "explore" && nearProp) {
+          interact(nearProp);
+          return;
+        }
+        if (stage === "dead") {
+          if (deadT > 0.9) retryEscape();
+          return;
+        }
+        qteTap(pos || null);
       },
       get stage() {
         return stage;
@@ -19225,6 +19314,7 @@ function buildCorridor2() {
     if (typeof window !== "undefined" && !window.__autoPlayed && /autoplay=1/.test(location.search)) {
       window.__autoPlayed = true;
       window.__dbg = /dbg=1/.test(location.search);
+      window.__pilot = /pilot=1/.test(location.search);
       setTimeout(play, 250);
     }
     function currentObjective(l2) {
@@ -19276,9 +19366,20 @@ function buildCorridor2() {
         }
       };
     }
-    function tapCanvas() {
+    function tapCanvas(e2) {
       unlockAudio();
-      if (sceneRef.current && sceneRef.current.advance) sceneRef.current.advance();
+      const s2 = sceneRef.current;
+      if (!s2 || !s2.advance) return;
+      let pos = null;
+      try {
+        const el = e2 && e2.currentTarget;
+        if (el && el.getBoundingClientRect) {
+          const r2 = el.getBoundingClientRect();
+          if (r2.width > 0 && r2.height > 0) pos = { fx: (e2.clientX - r2.left) / r2.width, fy: (e2.clientY - r2.top) / r2.height };
+        }
+      } catch (err) {
+      }
+      s2.advance(pos);
     }
     return /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "g-game" + (pads ? "" : " g-no-pads"), ref: gameRef, onPointerDown: unlockAudio, children: [
       /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "g-frame", children: [
