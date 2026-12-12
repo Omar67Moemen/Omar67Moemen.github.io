@@ -13420,32 +13420,7 @@ function buildCorridor2() {
       px1(-6, -2, 6, 2, SALEM.boot);
       px1(1, -3, 7, 3, SALEM.boot);
     }
-    px1(-8, -30 - breathe, 16, 18, SALEM.body);
-    px1(-8, -30 - breathe, 2, 18, SALEM.bodyShade);
-    px1(6, -30 - breathe, 2, 18, SALEM.dark);
-    px1(-8, -13 - breathe, 16, 1, SALEM.dark);
-    px1(-1, -28 - breathe, 1, 15, SALEM.bodyShade);
-    px1(2, -26 - breathe, 2, 2, SALEM.eye);
-    // the striking arm replaces the static arm on the facing side
-    if (step) {
-      if (flip) { px1(-11, -28 - breathe, 4, 12, SALEM.body); px1(-11, -17 - breathe, 3, 3, SALEM.skinShade); }
-      else { px1(8, -27 - breathe, 4, 10, SALEM.bodyShade); px1(8, -18 - breathe, 3, 3, SALEM.skin); }
-    } else {
-      if (flip) { px1(-11, -27 - breathe, 4, 11, SALEM.bodyShade); px1(-11, -17 - breathe, 3, 3, SALEM.skin); }
-      else { px1(8, -28 - breathe, 4, 11, SALEM.body); px1(8, -18 - breathe, 3, 3, SALEM.skinShade); }
-    }
-    px1(-10, -30 - breathe, 3, 3, SALEM.dark);
-    px1(7, -30 - breathe, 3, 3, SALEM.dark);
-    px1(-3, -32 - breathe, 6, 3, SALEM.skinDark);
-    px1(-6 + headTilt, -44 - breathe, 12, 12, SALEM.skin);
-    px1(-6 + headTilt, -44 - breathe, 12, 3, SALEM.hair);
-    px1(-7 + headTilt, -43 - breathe, 2, 8, SALEM.hair);
-    px1(6 + headTilt, -41 - breathe, 2, 6, SALEM.skinShade);
-    px1(-5 + headTilt, -39 - breathe, 10, 2, SALEM.skinShade);
-    px1(-4 + headTilt + eyeShift, -40 - breathe, 3, 2, SALEM.eye);
-    px1(1, -40 - breathe, 2, 1, SALEM.skinDark);
-    px1(-2, -35 - breathe, 4, 1, SALEM.skinDark);
-    // articulated striking arm: upper arm + forearm as rotated segments from the shoulder, fist at the end
+    // two articulated arms: the striking arm on the facing side, the off arm behind the body
     {
       const a = typeof o.arm === "number" ? Math.max(-1, Math.min(1, o.arm)) : 0;
       const IDLE_SH = 1.45, IDLE_EL = -0.25;
@@ -13461,42 +13436,72 @@ function buildCorridor2() {
         shA = IDLE_SH + (HIT_SH - IDLE_SH) * u;
         elA = IDLE_EL + (HIT_EL - IDLE_EL) * u;
       }
-      // the sprite art faces left when not flipped, so the arm sits on that side
+      // walking: the arms swing against the legs, hard and mechanical
+      const swing = o.moving ? Math.sin((o.phase || 0) * Math.PI * 6) : 0;
+      // the off arm counterweights the strike and lifts a little on the wind-up
+      let shB = IDLE_SH - swing * 0.3;
+      let elB = -0.38;
+      if (a > 0) { shB += 0.34 * a; elB += 0.22 * a; }
+      else if (a < 0) { shB -= 0.18 * -a; elB -= 0.1 * -a; }
       const dirA = flip ? 1 : -1;
-      ctx2.save();
-      ctx2.translate(cx + dirA * 6, fy - 27 - breathe);
-      ctx2.scale(dirA, 1);
-      ctx2.rotate(shA * dirA);
-      // shoulder cap so the limb reads as jointed
-      ctx2.fillStyle = "#1a1822";
-      ctx2.fillRect(-2, -4, 5, 8);
-      ctx2.fillStyle = "#4a4557";
-      ctx2.fillRect(-1, -3, 4, 6);
-      ctx2.fillStyle = "#1a1822";
-      ctx2.fillRect(0, -4, 9, 8);
-      ctx2.fillStyle = "#4a4557";
-      ctx2.fillRect(0, -3, 8, 6);
-      ctx2.fillStyle = "#6b6480";
-      ctx2.fillRect(0, -3, 8, 1);
-      ctx2.translate(8, 0);
-      ctx2.rotate(elA * dirA);
-      ctx2.fillStyle = "#1a1822";
-      ctx2.fillRect(0, -4, 9, 8);
-      ctx2.fillStyle = "#544e63";
-      ctx2.fillRect(0, -3, 8, 6);
-      ctx2.fillStyle = "#6b6480";
-      ctx2.fillRect(0, -3, 8, 1);
-      ctx2.fillStyle = SALEM.skin;
-      ctx2.fillRect(7, -3, 6, 7);
-      ctx2.fillStyle = SALEM.skinShade;
-      ctx2.fillRect(7, 3, 6, 1);
-      ctx2.restore();
+      const drawArm = function(dir, sh, el, tone, toneHi, toneShade) {
+        ctx2.save();
+        ctx2.translate(cx + dir * 6, fy - 27 - breathe);
+        ctx2.scale(dir, 1);
+        ctx2.rotate(sh);
+        ctx2.fillStyle = "#1a1822";
+        ctx2.fillRect(-2, -4, 5, 8);
+        ctx2.fillStyle = toneShade;
+        ctx2.fillRect(-1, -3, 4, 6);
+        ctx2.fillStyle = "#1a1822";
+        ctx2.fillRect(0, -4, 9, 8);
+        ctx2.fillStyle = tone;
+        ctx2.fillRect(0, -3, 8, 6);
+        ctx2.fillStyle = toneHi;
+        ctx2.fillRect(0, -3, 8, 1);
+        ctx2.translate(8, 0);
+        ctx2.rotate(el);
+        ctx2.fillStyle = "#1a1822";
+        ctx2.fillRect(0, -4, 9, 8);
+        ctx2.fillStyle = tone;
+        ctx2.fillRect(0, -3, 8, 6);
+        ctx2.fillStyle = toneHi;
+        ctx2.fillRect(0, -3, 8, 1);
+        ctx2.fillStyle = SALEM.skin;
+        ctx2.fillRect(7, -3, 6, 7);
+        ctx2.fillStyle = SALEM.skinShade;
+        ctx2.fillRect(7, 3, 6, 1);
+        ctx2.restore();
+      };
+      drawArm(-dirA, shB, elB, "#3a3646", "#4d4860", "#2a2734");
+      drawArm(dirA, shA + swing * 0.34, elA, "#4a4557", "#6b6480", "#4a4557");
     }
+    px1(-8, -30 - breathe, 16, 18, SALEM.body);
+    px1(-8, -30 - breathe, 2, 18, SALEM.bodyShade);
+    px1(6, -30 - breathe, 2, 18, SALEM.dark);
+    px1(-8, -13 - breathe, 16, 1, SALEM.dark);
+    px1(-1, -28 - breathe, 1, 15, SALEM.bodyShade);
+    px1(2, -26 - breathe, 2, 2, SALEM.eye);
+    px1(-10, -30 - breathe, 3, 3, SALEM.dark);
+    px1(7, -30 - breathe, 3, 3, SALEM.dark);
+    px1(-3, -32 - breathe, 6, 3, SALEM.skinDark);
+    px1(-6 + headTilt, -44 - breathe, 12, 12, SALEM.skin);
+    px1(-6 + headTilt, -44 - breathe, 12, 3, SALEM.hair);
+    px1(-7 + headTilt, -43 - breathe, 2, 8, SALEM.hair);
+    px1(6 + headTilt, -41 - breathe, 2, 6, SALEM.skinShade);
+    px1(-5 + headTilt, -39 - breathe, 10, 2, SALEM.skinShade);
+    px1(-4 + headTilt + eyeShift, -40 - breathe, 3, 2, SALEM.eye);
+    px1(1, -40 - breathe, 2, 1, SALEM.skinDark);
+    px1(-2, -35 - breathe, 4, 1, SALEM.skinDark);
+
     if (hitFlash > 0) {
       ctx2.save();
       ctx2.globalCompositeOperation = "lighter";
-      ctx2.fillStyle = "rgba(255, 190, 190, " + (0.3 * hitFlash).toFixed(3) + ")";
-      ctx2.fillRect(cx - 10, fy - 46 - mechBob, 20, 44);
+      ctx2.fillStyle = "rgba(255, 190, 190, " + (0.26 * hitFlash).toFixed(3) + ")";
+      // body-shaped flash, not a box over the background
+      ctx2.fillRect(cx - 8, fy - 30 - mechBob, 16, 18);
+      ctx2.fillRect(cx - 6, fy - 44 - mechBob, 12, 12);
+      ctx2.fillRect(cx - 6, fy - 13 - mechBob, 12, 11);
       ctx2.restore();
     }
     ctx2.save();
