@@ -17130,6 +17130,7 @@ function buildCorridor2() {
         qteT = 0;
         pickQtePos();
         qteMotion = pickQteMotion();
+        sound("knock");
         qteResolve = 0;
         qteFails = 0;
         mash = 0;
@@ -17327,7 +17328,7 @@ function buildCorridor2() {
       if (flash2 > 0) flash2 = Math.max(0, flash2 - dt3 * 6);
       if (cut > 0) cut = Math.max(0, cut - dt3 * 7.5);
       camT += dt3;
-      const zoomWant = (stage === "qte1" || stage === "qte2" || stage === "qte3") ? 1.75 : 1;
+      const zoomWant = (stage === "qte1" || stage === "qte2" || stage === "qte3") ? 1.92 : 1;
       const zoomRate = zoomWant > camZoom ? 7.5 : 4.2;
       camZoom += (zoomWant - camZoom) * Math.min(1, dt3 * zoomRate);
       darkNow += (((t.hp - Math.max(0, Math.min(t.hp, arthur.hp))) * 0.22) - darkNow) * Math.min(1, dt3 * 9);
@@ -18650,8 +18651,9 @@ function buildCorridor2() {
       const _bw = Math.round(buf2.width * _bs);
       const _bx = Math.round((view.width - _bw) / 2);
       const _drift = Math.max(0, camZoom - 1) * 1.6;
-      const focusX = _bx + (arthur.x - camX) * _bs + Math.sin(camT * 3.3) * _drift;
-      const focusY = view.height * 0.6 + Math.cos(camT * 2.1) * _drift * 0.6;
+      const cineOff = Math.max(0, camZoom - 1) * 26;
+      const focusX = _bx + (arthur.x - camX) * _bs - cineOff + Math.sin(camT * 3.3) * _drift;
+      const focusY = view.height * 0.56 + Math.cos(camT * 2.1) * _drift * 0.6;
       const info = blit(ctx2, buf2, view, camZoom, focusX, focusY);
       if (darkNow > 0.01) {
         ctx2.fillStyle = "rgba(4, 3, 8, " + Math.min(0.82, darkNow).toFixed(3) + ")";
@@ -18708,6 +18710,28 @@ function buildCorridor2() {
         ctx2.fillStyle = "rgba(6, 5, 9, " + fade + ")";
         ctx2.fillRect(0, 0, view.width, view.height);
       }
+      if (camZoom > 1.05) {
+        const qk = Math.min(1, (camZoom - 1) / 0.7);
+        ctx2.save();
+        ctx2.globalCompositeOperation = "saturation";
+        ctx2.fillStyle = "rgba(120, 140, 165, " + (0.55 * qk).toFixed(3) + ")";
+        ctx2.fillRect(0, 0, view.width, view.height);
+        ctx2.globalCompositeOperation = "source-over";
+        const vg2 = ctx2.createRadialGradient(view.width / 2, view.height / 2, Math.min(view.width, view.height) * 0.22, view.width / 2, view.height / 2, Math.max(view.width, view.height) * 0.62);
+        vg2.addColorStop(0, "rgba(4,6,10,0)");
+        vg2.addColorStop(1, "rgba(4,6,10," + (0.7 * qk).toFixed(3) + ")");
+        ctx2.fillStyle = vg2;
+        ctx2.fillRect(0, 0, view.width, view.height);
+        const win = stage === "qte1" ? QTE_RING : stage === "qte3" ? QTE_MASH : QTE_THROW;
+        const left = 1 - Math.min(1, qteT / win);
+        if (left < 0.3 && qteResolve <= 0) {
+          const pulse = 0.35 + 0.35 * Math.sin(qteT * 34);
+          ctx2.strokeStyle = "rgba(255, 60, 60, " + (pulse * (0.3 - left) / 0.3).toFixed(3) + ")";
+          ctx2.lineWidth = 10;
+          ctx2.strokeRect(0, 0, view.width, view.height);
+        }
+        ctx2.restore();
+      }
       if (cut > 0.02) {
         ctx2.fillStyle = "rgba(0, 0, 0, " + Math.min(1, cut * 3).toFixed(3) + ")";
         ctx2.fillRect(0, 0, view.width, view.height);
@@ -18753,6 +18777,9 @@ function buildCorridor2() {
       },
       update,
       draw,
+      inQte() {
+        return stage === "qte1" || stage === "qte2" || stage === "qte3";
+      },
       // زرار النط: نطة حقيقية، ولسه بيعدّي الحوار زي ما عمر كان بيعمل
       jump() {
         if (dialogue && dialogue.active) {
@@ -19499,7 +19526,8 @@ function buildCorridor2() {
         const dt3 = Math.min(0.05, (now - last) / 1e3);
         last = now;
         if (started.current && screenRef.current === "play") {
-          scene.update(dt3);
+          const slowMo = scene.inQte && scene.inQte() ? 0.42 : 1;
+          scene.update(dt3 * slowMo);
           const st3 = scene.stage;
           if (st3 !== stageWas) {
             stageWas = st3;
