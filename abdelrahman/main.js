@@ -16568,6 +16568,23 @@ function buildCorridor2() {
       { x: 0.34, y: 0.72 }, { x: 0.6, y: 0.7 }
     ];
     let qtePos = { x: 0.5, y: 0.6 }, qteZoneLast = -1;
+    const QTE_MOTION = {
+      punch: { amp: 34, dur: 0.42, dir: -1, lunge: 46, kind: "duck" },
+      throw: { amp: 16, dur: 0.34, dir: -1, lunge: 34, kind: "twist" },
+      grab: { amp: 28, dur: 0.5, dir: 1, lunge: 30, kind: "break" },
+      roll: { amp: 46, dur: 0.62, dir: -1, lunge: 52, kind: "roll" },
+      button: { amp: 0, dur: 0.3, dir: 1, lunge: 24, kind: "hammer" },
+      side: { amp: 52, dur: 0.38, dir: -1, lunge: 58, kind: "lunge" }
+    };
+    let qteMotion = QTE_MOTION.punch;
+    function pickQteMotion() {
+      if (qteChain === "esc") return QTE_MOTION.side;
+      if (qteChain === "elev") return QTE_MOTION.button;
+      if (qteWorld === "corr") return QTE_MOTION.roll;
+      if (stage === "qte1") return QTE_MOTION.punch;
+      if (stage === "qte2") return QTE_MOTION.throw;
+      return QTE_MOTION.grab;
+    }
     function pickQtePos() {
       let i2 = qteZoneLast;
       for (let tries = 0; tries < 12 && i2 === qteZoneLast; tries++) {
@@ -17096,6 +17113,7 @@ function buildCorridor2() {
       if (next === "qte1" || next === "qte2" || next === "qte3") {
         qteT = 0;
         pickQtePos();
+        qteMotion = pickQteMotion();
         qteResolve = 0;
         qteFails = 0;
         mash = 0;
@@ -17475,17 +17493,22 @@ function buildCorridor2() {
         if (qteSwingT > 0.95) {
           qteSwingT = 0;
           salemStrike = 1;
-          qteDodge = 0.42;
+          qteDodge = qteMotion.dur;
           qteBaseX = arthur.x;
           sound("strike");
           vox(qteChain === "esc" ? "gasp" : "breath", 0.3);
         }
         if (qteDodge > 0) {
           qteDodge -= dt3;
-          const pr = Math.min(1, Math.max(0, 1 - qteDodge / 0.42));
+          const pr = Math.min(1, Math.max(0, 1 - qteDodge / qteMotion.dur));
           if (qteDodge > 0.06) salemStrike = Math.max(salemStrike, 0.92);
-          arthur.x = qteBaseX - Math.sin(Math.PI * pr) * 34;
-          salem.x += (qteBaseX + (qteChain === "esc" ? -46 : 44) - salem.x) * Math.min(1, dt3 * 9);
+          let off = Math.sin(Math.PI * pr) * qteMotion.amp * qteMotion.dir;
+          if (qteMotion.kind === "hammer") off = 0;
+          if (qteMotion.kind === "break") off = Math.sin(Math.PI * pr) * qteMotion.amp;
+          if (qteMotion.kind === "twist") off = Math.sin(Math.PI * pr * 2) * qteMotion.amp * qteMotion.dir;
+          arthur.x = qteBaseX + off;
+          arthur.facing = qteMotion.kind === "break" ? 1 : arthur.facing;
+          salem.x += (qteBaseX + (qteChain === "esc" ? -qteMotion.lunge : qteMotion.lunge) - salem.x) * Math.min(1, dt3 * 9);
           arthur.moving = true;
           arthur.facing = 1;
           if (qteDodge <= 0) arthur.x = qteBaseX;
