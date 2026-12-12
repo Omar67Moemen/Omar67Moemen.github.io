@@ -13031,6 +13031,76 @@ function buildHall2(time) {
     ctx.fillRect(880, fy + 4, 460, H - fy - 10);
     ctx.fillStyle = 'rgba(90, 140, 170, 0.16)';
     ctx.fillRect(886, fy + 7, 448, 3);
+    // رفوف كتب
+    ctx.fillStyle = 'rgba(22, 30, 40, 0.96)';
+    ctx.fillRect(60, fy - 54, 74, 54);
+    ctx.fillStyle = 'rgba(12, 18, 26, 0.96)';
+    for (let sh = 0; sh < 3; sh++) {
+      ctx.fillRect(64, fy - 50 + sh * 17, 66, 13);
+      for (let bk = 0; bk < 7; bk++) {
+        ctx.fillStyle = ['#6a3a3a', '#3a5a6a', '#6a5a3a', '#3a6a4a'][(sh + bk) % 4];
+        ctx.fillRect(66 + bk * 9, fy - 49 + sh * 17, 6, 11);
+        ctx.fillStyle = 'rgba(12, 18, 26, 0.96)';
+      }
+    }
+    // ترابيزة وسط + كرسيين
+    ctx.fillStyle = 'rgba(26, 36, 48, 0.96)';
+    ctx.fillRect(250, fy - 22, 90, 5);
+    ctx.fillRect(256, fy - 17, 4, 17);
+    ctx.fillRect(330, fy - 17, 4, 17);
+    ctx.fillStyle = 'rgba(70, 200, 220, 0.25)';
+    ctx.fillRect(258, fy - 26, 22, 4);
+    // كراسي
+    for (const cx of [230, 356]) {
+      ctx.fillStyle = 'rgba(20, 29, 40, 0.96)';
+      ctx.fillRect(cx, fy - 18, 18, 12);
+      ctx.fillRect(cx + (cx < 300 ? -3 : 15), fy - 28, 6, 12);
+      ctx.fillStyle = 'rgba(12, 18, 26, 0.96)';
+      ctx.fillRect(cx + 2, fy - 6, 3, 6);
+      ctx.fillRect(cx + 13, fy - 6, 3, 6);
+    }
+    // تليفزيون على ستاند
+    ctx.fillStyle = 'rgba(20, 28, 38, 0.96)';
+    ctx.fillRect(470, fy - 16, 96, 16);
+    ctx.fillStyle = 'rgba(10, 16, 24, 0.98)';
+    ctx.fillRect(482, fy - 52, 72, 36);
+    ctx.fillStyle = 'rgba(80, 200, 230, 0.22)';
+    ctx.fillRect(486, fy - 48, 64, 28);
+    // شمعدانات على الحيطة
+    for (const lx of [150, 520, 900, 1250]) {
+      ctx.fillStyle = 'rgba(255, 220, 160, 0.75)';
+      ctx.fillRect(lx, 34, 8, 5);
+      ctx.fillStyle = 'rgba(255, 220, 160, 0.14)';
+      ctx.fillRect(lx - 8, 24, 24, 26);
+    }
+    // شماعة معاطف
+    ctx.fillStyle = 'rgba(24, 32, 44, 0.96)';
+    ctx.fillRect(1010, fy - 64, 3, 64);
+    ctx.fillRect(1002, fy - 60, 19, 3);
+    ctx.fillStyle = 'rgba(60, 70, 90, 0.9)';
+    ctx.fillRect(1006, fy - 56, 5, 20);
+    ctx.fillRect(1015, fy - 56, 5, 16);
+    // ترابيزة استقبال
+    ctx.fillStyle = 'rgba(24, 34, 46, 0.96)';
+    ctx.fillRect(1150, fy - 34, 120, 6);
+    ctx.fillRect(1156, fy - 28, 6, 28);
+    ctx.fillRect(1258, fy - 28, 6, 28);
+    ctx.fillStyle = 'rgba(255, 210, 140, 0.5)';
+    ctx.fillRect(1200, fy - 44, 10, 10);
+    // زرع إضافي
+    hallPlant(960); hallPlant(1420);
+    // لوحات كبيرة
+    for (const px2 of [700, 760]) {
+      ctx.fillStyle = 'rgba(14, 20, 30, 0.96)';
+      ctx.fillRect(px2, 40, 44, 34);
+      ctx.fillStyle = 'rgba(110, 170, 200, 0.25)';
+      ctx.fillRect(px2 + 3, 43, 38, 28);
+    }
+    // سجادة طويلة
+    ctx.fillStyle = 'rgba(34, 24, 44, 0.45)';
+    ctx.fillRect(60, fy + 6, 700, H - fy - 14);
+    ctx.fillStyle = 'rgba(140, 100, 170, 0.14)';
+    ctx.fillRect(66, fy + 9, 688, 3);
     // ---------- طبقة ظل عامة فوق الحيطة ----------
     const shade = ctx.createLinearGradient(0, 0, 0, fy);
     shade.addColorStop(0, 'rgba(6, 9, 14, 0.45)');
@@ -17282,12 +17352,13 @@ function buildCorridor2() {
       if (stage === "go-out") {
         const dir = input.left ? -1 : 1;
         moveArthur(dt3, dir, t.walkSpeed);
-        if (arthur.x >= t.doorX - 34) {
+        if (arthur.x >= t.doorX - 120) door = Math.min(1, door + dt3 * 1.6);
+        if (arthur.x >= t.doorX - 40) {
           goOutT += dt3;
           arthur.moving = true;
           arthur.facing = 1;
-          arthur.x = Math.min(t.doorX + 14, arthur.x + dt3 * 52);
-          if (goOutT > 0.45) go2("hall");
+          arthur.x = Math.min(t.doorX + 26, arthur.x + dt3 * 58);
+          if (goOutT > 0.6) go2("hall");
         }
       }
       if (stage === "hall") {
@@ -17370,17 +17441,19 @@ function buildCorridor2() {
           salem.facing = -1;
         }
         qteSwingT += dt3;
-        if (qteSwingT > 0.62) {
+        if (qteSwingT > 0.95) {
           qteSwingT = 0;
           salemStrike = 1;
-          qteDodge = 0.26;
+          qteDodge = 0.42;
           qteBaseX = arthur.x;
           sound("strike");
         }
         if (qteDodge > 0) {
           qteDodge -= dt3;
-          const pr = Math.min(1, Math.max(0, 1 - qteDodge / 0.26));
-          arthur.x = qteBaseX - Math.sin(Math.PI * pr) * 17;
+          const pr = Math.min(1, Math.max(0, 1 - qteDodge / 0.42));
+          if (qteDodge > 0.06) salemStrike = Math.max(salemStrike, 0.92);
+          arthur.x = qteBaseX - Math.sin(Math.PI * pr) * 34;
+          salem.x += (qteBaseX + (qteChain === "esc" ? -46 : 44) - salem.x) * Math.min(1, dt3 * 9);
           arthur.moving = true;
           arthur.facing = 1;
           if (qteDodge <= 0) arthur.x = qteBaseX;
@@ -17430,7 +17503,7 @@ function buildCorridor2() {
       }
       if (stage === "escape") {
         escT += dt3;
-        if (!escQte && escT > 1.75 && escDodges < 4) {
+        if (!escQte && escT > 1.75 && escDodges < 3) {
           escQte = true;
           escDodges += 1;
           qteChain = "esc";
@@ -17451,7 +17524,7 @@ function buildCorridor2() {
         salem.facing = 1;
         salem.moving = true;
         salem.phase = (salem.phase + dt3 * 1.9) % 1;
-        if (corrDodges < 2 && elevT > 0.5 + corrDodges * 1.8) {
+        if (corrDodges < 1 && elevT > 0.6) {
           corrDodges += 1;
           corrQte = true;
           qteChain = "elev";
@@ -17459,7 +17532,7 @@ function buildCorridor2() {
           go2("qte1");
           return;
         }
-        if (corrDodges >= 2 && elevT > 0.35) elevDoor = Math.min(1, elevDoor + dt3 / 0.55);
+        if (corrDodges >= 1 && elevT > 0.35) elevDoor = Math.min(1, elevDoor + dt3 / 0.55);
         if (elevDoor >= 1) figureT = Math.min(1, figureT + dt3 / 0.55);
         if (figureT > 0.35) {
           const tx2 = CORR2.doorX - 6;
@@ -17623,7 +17696,8 @@ function buildCorridor2() {
           ctx2.fillStyle = "rgba(5, 7, 11, " + (0.88 * figureT).toFixed(2) + ")";
           ctx2.fillRect(dx - 14, fy - 42, 20, 42);
           ctx2.fillRect(dx - 12, fy - 50, 16, 10);
-          const handX = Math.max(dx - 74, Math.round(sx(arthur.x)) + 3);
+          const grab = Math.min(1, figureT * 1.8);
+          const handX = Math.round(dx - 14 - (dx - 14 - (Math.round(sx(arthur.x)) + 10)) * grab);
           const armLen = Math.max(8, dx - 14 - handX);
           ctx2.fillRect(dx - 14 - armLen, fy - 30, armLen, 5);
           ctx2.fillRect(dx - 14 - armLen - 3, fy - 33, 8, 11);
