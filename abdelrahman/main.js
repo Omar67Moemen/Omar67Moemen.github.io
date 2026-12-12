@@ -17908,11 +17908,11 @@ function buildCorridor2() {
         if (pcP) {
           const gx = sx(pcP.x) + 2;
           const gy = floorY - 30;
-          const pl = 0.5 + 0.5 * Math.sin(clock * 2.1);
-          const rad = 34 + 14 * pl;
+          const pl = 0.5 + 0.5 * Math.sin(clock * 0.9);
+          const rad = 30 + 10 * pl;
           const gpc = ctx2.createRadialGradient(gx, gy, 2, gx, gy, rad);
-          gpc.addColorStop(0, "rgba(150, 235, 255, " + (0.5 + 0.28 * pl).toFixed(3) + ")");
-          gpc.addColorStop(0.45, "rgba(120, 210, 255, " + (0.2 + 0.14 * pl).toFixed(3) + ")");
+          gpc.addColorStop(0, "rgba(150, 235, 255, " + (0.2 + 0.12 * pl).toFixed(3) + ")");
+          gpc.addColorStop(0.45, "rgba(120, 210, 255, " + (0.08 + 0.06 * pl).toFixed(3) + ")");
           gpc.addColorStop(1, "rgba(120, 210, 255, 0)");
           ctx2.save();
           ctx2.globalCompositeOperation = "lighter";
@@ -17920,13 +17920,23 @@ function buildCorridor2() {
           ctx2.beginPath();
           ctx2.arc(gx, gy, rad, 0, Math.PI * 2);
           ctx2.fill();
-          // a small pixel arrow bobbing above the monitor
-          const bob = Math.round(Math.sin(clock * 2.1) * 2);
-          const ay = gy - 40 + bob;
-          const aw = [9, 7, 5, 3];
-          ctx2.fillStyle = "rgba(190, 248, 255, " + (0.55 + 0.4 * pl).toFixed(3) + ")";
-          for (let r3 = 0; r3 < aw.length; r3++) {
-            ctx2.fillRect(gx - (aw[r3] - 1), ay + r3 * 3, aw[r3] * 2, 2);
+          ctx2.restore();
+          // a bouncing pixel arrow: head + short shaft, pointing down at the screen
+          const bob = Math.round(Math.sin(clock * 2.4) * 3);
+          const cell = 2;
+          const ARROW = ["....#....", "...###...", "..#####..", ".#######.", "#########", "...###...", "...###..."];
+          const ay = Math.round(gy - 44 + bob);
+          ctx2.save();
+          for (let r3 = 0; r3 < ARROW.length; r3++) {
+            for (let c3 = 0; c3 < ARROW[r3].length; c3++) {
+              if (ARROW[r3][c3] !== "#") continue;
+              const px2 = gx - 4 * cell + c3 * cell;
+              const py2 = ay + r3 * cell;
+              ctx2.fillStyle = "rgba(8, 20, 26, 0.85)";
+              ctx2.fillRect(px2 - 1, py2 - 1, cell + 2, cell + 2);
+              ctx2.fillStyle = "rgba(200, 250, 255, " + (0.75 + 0.25 * pl).toFixed(3) + ")";
+              ctx2.fillRect(px2, py2, cell, cell);
+            }
           }
           ctx2.restore();
         }
