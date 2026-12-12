@@ -18806,6 +18806,9 @@ function buildCorridor2() {
       get talking() {
         return !!(dialogue && dialogue.active);
       },
+      get qteTarget() {
+        return stage === "qte1" || stage === "qte2" || stage === "qte3" ? { x: qtePos.x, y: qtePos.y } : null;
+      },
       get camera() {
         return camX;
       },
@@ -19628,6 +19631,7 @@ function buildCorridor2() {
       setWipeNote(null);
       setMenuOpen(false);
     }
+    const PAD_MODE = typeof window !== "undefined" && /[?&]pad=wheel\b/.test(window.location.search || "") ? "wheel" : "stick";
     const knobRef = (0, import_react30.useRef)(null);
     const wheelId = (0, import_react30.useRef)(null);
     function wheelDown(e2) {
@@ -19654,6 +19658,62 @@ function buildCorridor2() {
       keys.current.right = false;
       keys.current.axis = 0;
       if (knobRef.current) knobRef.current.style.transform = "translateX(0px)";
+    }
+    const stickId = (0, import_react30.useRef)(null);
+    const stickJump = (0, import_react30.useRef)(false);
+    function stickDown(e2) {
+      stickId.current = e2.pointerId;
+      e2.currentTarget.setPointerCapture(e2.pointerId);
+      stickMove(e2);
+    }
+    function stickMove(e2) {
+      if (stickId.current === null || e2.pointerId !== stickId.current) return;
+      const r = e2.currentTarget.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const max = r.width * 0.36;
+      let dx = e2.clientX - cx;
+      let dy = e2.clientY - cy;
+      const len = Math.hypot(dx, dy);
+      if (len > max && len > 0) {
+        dx = dx / len * max;
+        dy = dy / len * max;
+      }
+      if (knobRef.current) knobRef.current.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px)";
+      const mag = Math.min(1, len / max);
+      const dead = 0.18;
+      const ax = Math.max(-1, Math.min(1, dx / max));
+      const live = mag >= dead;
+      keys.current.axis = live ? Math.max(-1, Math.min(1, dx / max)) : 0;
+      keys.current.left = live && ax < -0.2;
+      keys.current.right = live && ax > 0.2;
+      const upness = max > 0 ? -dy / max : 0;
+      if (mag > 0.6 && upness > 0.7 && !stickJump.current) {
+        stickJump.current = true;
+        const sc2 = sceneRef.current;
+        if (sc2 && sc2.jump) sc2.jump();
+      }
+      if (mag < 0.34 || upness < 0.4) stickJump.current = false;
+    }
+    function stickUp(e2) {
+      if (stickId.current === null || e2 && e2.pointerId !== stickId.current) return;
+      stickId.current = null;
+      stickJump.current = false;
+      keys.current.axis = 0;
+      keys.current.left = false;
+      keys.current.right = false;
+      if (knobRef.current) knobRef.current.style.transform = "translate(0px,0px)";
+    }
+    function actionTap() {
+      const sc2 = sceneRef.current;
+      keys.current.action = true;
+      setTimeout(function() {
+        keys.current.action = false;
+      }, 140);
+      if (!sc2 || !sc2.advance) return;
+      const t2 = sc2.qteTarget;
+      if (t2) sc2.advance({ fx: t2.x, fy: t2.y });
+      else sc2.advance();
     }
     function jumpTap() {
       const sc2 = sceneRef.current;
@@ -19757,16 +19817,16 @@ function buildCorridor2() {
             /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)(
               "div",
               {
-                className: "g-wheel",
-                onPointerDown: wheelDown,
-                onPointerMove: wheelMove,
-                onPointerUp: wheelUp,
-                onPointerCancel: wheelUp,
+                className: PAD_MODE === "wheel" ? "g-wheel" : "g-stick",
+                onPointerDown: PAD_MODE === "wheel" ? wheelDown : stickDown,
+                onPointerMove: PAD_MODE === "wheel" ? wheelMove : stickMove,
+                onPointerUp: PAD_MODE === "wheel" ? wheelUp : stickUp,
+                onPointerCancel: PAD_MODE === "wheel" ? wheelUp : stickUp,
                 style: { transform: "scale(" + padScale + ")" },
                 children: [
                   /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "wmark l", children: "\u25C0" }),
                   /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "wmark r", children: "\u25B6" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: "knob", ref: knobRef })
+                  /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("div", { className: PAD_MODE === "wheel" ? "knob" : "g-stick-knob", ref: knobRef })
                 ]
               }
             ),
@@ -19775,14 +19835,14 @@ function buildCorridor2() {
                 "button",
                 {
                   type: "button",
-                  className: "g-jump",
-                  onPointerDown: jumpTap,
+                  className: "g-act-blue",
+                  onPointerDown: actionTap,
                   onPointerUp: function() {
                     keys.current.action = false;
                   },
                   children: [
-                    "\u2912",
-                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "\u0646\u0637" })
+                    "\u270B",
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "\u064A\u062F" })
                   ]
                 }
               ),
@@ -19790,14 +19850,14 @@ function buildCorridor2() {
                 "button",
                 {
                   type: "button",
-                  className: "g-hit",
+                  className: "g-act-red",
                   onPointerDown: hitTap,
                   onPointerUp: function() {
                     keys.current.attack = false;
                   },
                   children: [
-                    "\u270A",
-                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "\u0636\u0631\u0628" })
+                    "\u0636\u0631\u0628",
+                    /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: "\u00A0" })
                   ]
                 }
               )

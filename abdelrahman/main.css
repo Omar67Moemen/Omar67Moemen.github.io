@@ -6096,3 +6096,84 @@ body {
 .g-obj-head { color: #9fe8ff; letter-spacing: .04em; text-transform: uppercase; font-size: 10px; opacity: .8; }
 .g-obj-now { color: #f2fbff; font-weight: 700; }
 .g-obj-row { border-top: 1px solid rgba(120,220,255,.12); }
+
+/* ---------- 360° analog stick (left) + two round action buttons (right) ---------- */
+.g-stick {
+  position: absolute;
+  left: 22px;
+  bottom: 18px;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(140, 225, 255, 0.4);
+  background:
+    radial-gradient(circle at 34% 26%, rgba(150, 225, 255, 0.22), rgba(10, 16, 26, 0.5) 62%),
+    rgba(10, 16, 26, 0.4);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5), inset 0 0 26px rgba(90, 200, 255, 0.14), 0 0 20px rgba(90, 200, 255, 0.16);
+  backdrop-filter: blur(9px) saturate(1.15);
+  -webkit-backdrop-filter: blur(9px) saturate(1.15);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.g-stick::after {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  border-radius: 50%;
+  border: 1px dashed rgba(150, 225, 255, 0.18);
+  pointer-events: none;
+}
+.g-stick .wmark {
+  display: none;
+}
+.g-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 66px;
+  height: 66px;
+  margin: -33px 0 0 -33px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, rgba(240, 250, 255, 0.95), rgba(120, 200, 255, 0.55) 55%, rgba(40, 90, 140, 0.78) 100%);
+  border: 1px solid rgba(220, 245, 255, 0.55);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), inset 0 -3px 10px rgba(0, 0, 0, 0.35);
+  transition: transform 70ms linear;
+  pointer-events: none;
+}
+.g-acts .g-act-blue,
+.g-acts .g-act-red {
+  top: auto;
+  bottom: 16px;
+  width: 94px;
+  height: 94px;
+  transform: none;
+  border-width: 2px;
+  backdrop-filter: blur(9px) saturate(1.15);
+  -webkit-backdrop-filter: blur(9px) saturate(1.15);
+  font-size: 26px;
+}
+.g-acts .g-act-blue {
+  right: 130px;
+  left: auto;
+  border-color: rgba(120, 200, 255, 0.6);
+  background: radial-gradient(circle at 36% 30%, rgba(150, 220, 255, 0.34), rgba(20, 60, 110, 0.44) 70%), rgba(10, 18, 30, 0.4);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 0 22px rgba(110, 200, 255, 0.18), 0 0 18px rgba(110, 200, 255, 0.2);
+}
+.g-acts .g-act-red {
+  right: 20px;
+  left: auto;
+  border-color: rgba(255, 130, 150, 0.62);
+  background: radial-gradient(circle at 36% 30%, rgba(255, 150, 170, 0.34), rgba(110, 20, 40, 0.44) 70%), rgba(30, 10, 16, 0.4);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 0 22px rgba(255, 130, 150, 0.18), 0 0 18px rgba(255, 130, 150, 0.2);
+}
+.g-acts .g-act-blue:active,
+.g-acts .g-act-red:active {
+  transform: scale(0.94);
+}
+
+.g-acts .g-act-red {
+  font-size: 16px;
+  font-weight: 700;
+}
