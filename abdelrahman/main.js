@@ -13112,7 +13112,7 @@ function buildHall2(time) {
     return canvas;
 }
 // ممر بره الشقة فيه باب الأسانسير
-const CORR2 = { worldWidth: 1000, pixelHeight: 170, floorY: 134, doorX: 880, K: 2 };
+const CORR2 = { worldWidth: 1240, pixelHeight: 170, floorY: 134, doorX: 880, K: 2 };
 function buildCorridor2() {
     const W = CORR2.worldWidth, H = CORR2.pixelHeight, fy = CORR2.floorY, K = CORR2.K;
     const cvs = document.createElement("canvas");
@@ -17728,17 +17728,20 @@ function buildCorridor2() {
           ctx2.fillRect(dx - ow / 2, fy - oh, ow, oh);
         }
         if (figureT > 0.05) {
-          ctx2.fillStyle = "rgba(5, 7, 11, " + (0.88 * figureT).toFixed(2) + ")";
-          ctx2.fillRect(dx - 14, fy - 42, 20, 42);
-          ctx2.fillRect(dx - 12, fy - 50, 16, 10);
+          ctx2.fillStyle = "rgba(2, 3, 5, " + (0.96 * figureT).toFixed(2) + ")";
+          ctx2.fillRect(dx - 30, fy - 60, 60, 60);
           const grab = Math.min(1, figureT * 1.8);
           const handX = Math.round(dx - 14 - (dx - 14 - (Math.round(sx(arthur.x)) + 10)) * grab);
           const armLen = Math.max(8, dx - 14 - handX);
-          ctx2.fillRect(dx - 14 - armLen, fy - 30, armLen, 5);
-          ctx2.fillRect(dx - 14 - armLen - 3, fy - 33, 8, 11);
-          ctx2.fillRect(dx - 14 - armLen - 5, fy - 33, 3, 3);
-          ctx2.fillRect(dx - 14 - armLen - 5, fy - 28, 3, 3);
-          ctx2.fillRect(dx - 14 - armLen - 5, fy - 23, 3, 3);
+          const handA = Math.min(1, figureT * 2.2).toFixed(2);
+          ctx2.fillStyle = "rgba(232, 226, 214, " + handA + ")";
+          ctx2.fillRect(dx - 14 - armLen, fy - 29, armLen, 4);
+          ctx2.fillRect(dx - 14 - armLen - 4, fy - 32, 9, 10);
+          ctx2.fillRect(dx - 14 - armLen - 7, fy - 32, 4, 3);
+          ctx2.fillRect(dx - 14 - armLen - 7, fy - 27, 4, 3);
+          ctx2.fillRect(dx - 14 - armLen - 7, fy - 23, 4, 3);
+          ctx2.fillStyle = "rgba(150, 140, 128, " + handA + ")";
+          ctx2.fillRect(dx - 14 - armLen - 7, fy - 25, 3, 1);
         }
         const openW = Math.round(ow / 2 * elevDoor);
         ctx2.fillStyle = "#33465c";
