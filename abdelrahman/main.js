@@ -16955,6 +16955,7 @@ function buildCorridor2() {
     let tvClock = 0;
     let flash = 0;
     let hallCanvas2 = null, corrCanvas2 = null;
+    let kbV = 0, kbPend = 0;
     let hallT = 0, killT = 0, strikeIdx = 0, walkHitIdx = 0, wallT = 0, escT = 0, escDodges = 0, goOutT = 0, escBreath = false;
     let blood2 = [], pool2 = 0, flash2 = 0, wHit = 0, salemStrike = 0, cut = 0, darkNow = 0, camZoom = 1, camT = 0, qteSwingT = 0, qteDodge = 0, qteBaseX = 0, recoilX = 0, salemPush = 0, gripPose = 0, grabPullX = 0;
     let lookT = 0, frozenT = 0, qteT = 0, qteFails = 0, qteSide = 1, qteResolve = 0, mash = 0, qteAgain = false;
@@ -17478,6 +17479,8 @@ function buildCorridor2() {
         salem.moving = false;
         hallT = 0;
         killT = 0;
+        kbV = 0;
+        kbPend = 0;
         strikeIdx = 0;
         walkHitIdx = 0;
         blood2.length = 0;
@@ -17491,6 +17494,8 @@ function buildCorridor2() {
       }
       if (next === "kill") {
         killT = 0;
+        kbV = 0;
+        kbPend = 0;
         strikeIdx = 0;
         arthur.moving = false;
         arthur.facing = 1;
@@ -17865,13 +17870,21 @@ function buildCorridor2() {
           }
         }
         gripPose = Math.max(0, Math.min(1, grabNow));
+        if (kbPend > 0) kbPend = Math.max(0, kbPend - dt3);
+        else if (kbV !== 0) {
+          arthur.x += kbV * dt3;
+          kbV *= Math.exp(-10 * dt3);
+          if (Math.abs(kbV) < 1.5) kbV = 0;
+        }
         if (gripPose > 0.15) {
           armPose = Math.max(armPose, gripPose);
-          if (arthur.x < grabPullX) arthur.x = Math.min(grabPullX, arthur.x + dt3 * 62 * gripPose);
+          if (kbV === 0 && arthur.x < grabPullX) arthur.x = Math.min(grabPullX, arthur.x + dt3 * 62 * gripPose);
         }
         if (strikeIdx < KILL_HITS.length && killT >= KILL_HITS[strikeIdx]) {
           strikeIdx += 1;
           grabPullX = Math.min(salem.x - 22, arthur.x + 5);
+          kbV = -(58 + strikeIdx * 2.5);
+          kbPend = 0.07;
           salemStrike = 1;
           wHit = 1;
           flash2 = 1;
