@@ -17782,6 +17782,24 @@ function buildCorridor2() {
           moving: salem.moving,
           strike: salemStrike
         });
+        if (salemStrike > 0.35) {
+          const a2 = Math.min(1, (salemStrike - 0.35) / 0.6);
+          const hx = sx(salem.x) + (salem.facing < 0 ? -10 : 10);
+          const dir2 = salem.facing < 0 ? -1 : 1;
+          ctx2.save();
+          ctx2.globalAlpha = 0.75 * a2;
+          ctx2.strokeStyle = "rgba(255, 236, 210, 0.95)";
+          ctx2.lineWidth = 3;
+          ctx2.beginPath();
+          ctx2.arc(hx, fy - 26, 20, dir2 < 0 ? Math.PI * 0.95 : -Math.PI * 0.05, dir2 < 0 ? Math.PI * 1.75 : Math.PI * 0.75);
+          ctx2.stroke();
+          ctx2.globalAlpha = 0.35 * a2;
+          ctx2.lineWidth = 6;
+          ctx2.beginPath();
+          ctx2.arc(hx, fy - 26, 24, dir2 < 0 ? Math.PI * 1.05 : Math.PI * 0.05, dir2 < 0 ? Math.PI * 1.65 : Math.PI * 0.65);
+          ctx2.stroke();
+          ctx2.restore();
+        }
       }
       for (let i2 = 0; i2 < drips2.length; i2++) {
         const d2 = drips2[i2];
