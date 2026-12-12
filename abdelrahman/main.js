@@ -13465,7 +13465,7 @@ function buildCorridor2() {
     const gap = 3 * s;
     for (let i = 0; i < max; i++) {
       const x2 = view.width - 16 - (max - i) * (w2 + gap) + gap;
-      const y = 14;
+      const y = view.height - 136;
       for (let row = 0; row < HEART.length; row++) {
         for (let col = 0; col < HEART[row].length; col++) {
           const ch = HEART[row][col];
@@ -18663,8 +18663,7 @@ function buildCorridor2() {
         ctx2.fillText(l2, view.width / 2, y + h2 * 0.7);
         ctx2.restore();
       }
-      if (stage === "explore") hints.draw(ctx2, view);
-      if (stage === "chase") tutorial.draw(ctx2, view);
+      // top-of-screen guidance removed: no hint pill, no tutorial pill (in-world cues only)
       if (dialogue && dialogue.active) dialogue.draw(ctx2, view);
       if (stage === "qte1" || stage === "qte2" || stage === "qte3" || stage === "elevator") drawQte(ctx2, view);
       if (flash2 > 0.02) {
@@ -19875,16 +19874,6 @@ function buildCorridor2() {
               children: "\u2699"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("div", { className: "g-obj", dir: lang === "ar" ? "rtl" : "ltr", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "g-obj-head", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: lang === "ar" ? "\u0627\u0644\u0645\u0637\u0644\u0648\u0628" : "Objective" }),
-              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "g-obj-en", children: lang === "ar" ? "Objective" : "\u0627\u0644\u0645\u0637\u0644\u0648\u0628" })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("p", { className: "g-obj-row g-obj-now", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "g-obj-tick", children: "\u25B8" }),
-              /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { children: lang === "ar" ? currentObjective(lang).ar : currentObjective(lang).en })
-            ] })
-          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("button", { type: "button", className: "g-mute", onClick: toggleMute, "aria-label": muted2 ? "\u0634\u063A\u0651\u0644 \u0627\u0644\u0635\u0648\u062A" : "\u0627\u0643\u062A\u0645 \u0627\u0644\u0635\u0648\u062A", children: muted2 ? "\u0645\u0643\u062A\u0648\u0645" : "\u0627\u0644\u0635\u0648\u062A" }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)(
             "button",

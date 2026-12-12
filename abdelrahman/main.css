@@ -6177,3 +6177,31 @@ body {
   font-size: 16px;
   font-weight: 700;
 }
+
+/* ---------- clean top band: nothing on the top edge ---------- */
+.g-pause-btn {
+  top: auto;
+  bottom: 172px;
+  right: 12px;
+  width: 36px;
+  height: 30px;
+  font-size: 14px;
+}
+.g-mute {
+  top: auto;
+  bottom: 172px;
+  left: 12px;
+}
+.g-fs {
+  top: auto;
+  bottom: 172px;
+  left: 72px;
+}
+.g-menu-btn {
+  top: auto;
+  bottom: 172px;
+  left: 158px;
+}
+body:has(.g-game) #credit {
+  display: none;
+}
