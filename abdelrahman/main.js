@@ -16989,6 +16989,8 @@ function buildCorridor2() {
         salem.moving = true;
       }
       if (next === "elevator") {
+        arthur.down = true;
+        arthur.moving = false;
         arthur.x = CORR2.doorX - 40;
         qteWorld = "corr";
         arthur.facing = 1;
@@ -17414,9 +17416,11 @@ function buildCorridor2() {
         }
         if (corrDodges >= 2 && elevT > 0.35) elevDoor = Math.min(1, elevDoor + dt3 / 0.55);
         if (elevDoor >= 1) figureT = Math.min(1, figureT + dt3 / 0.55);
-        if (figureT > 0.4) {
-          const tx2 = CORR2.doorX - 26;
-          arthur.x += (tx2 - arthur.x) * Math.min(1, dt3 * 2.4);
+        if (figureT > 0.35) {
+          const tx2 = CORR2.doorX - 6;
+          arthur.x += (tx2 - arthur.x) * Math.min(1, dt3 * 1.5);
+          arthur.down = true;
+          arthur.moving = false;
           arthur.facing = 1;
         }
         if (figureT >= 0.9) arthurInside = Math.min(1, arthurInside + dt3 / 0.5);
