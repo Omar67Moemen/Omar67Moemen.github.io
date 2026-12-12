@@ -17902,6 +17902,35 @@ function buildCorridor2() {
           window.__errs.push("detail: " + e2.message);
         }
       }
+      // in-world cue: the computer pulses until the player looks at it once (no on-screen guidance)
+      if (stage === "explore" && !inspected.pc) {
+        const pcP = data2.props.filter(function(p) { return p.id === "pc"; })[0];
+        if (pcP) {
+          const gx = sx(pcP.x) + 2;
+          const gy = floorY - 30;
+          const pl = 0.5 + 0.5 * Math.sin(clock * 2.1);
+          const rad = 34 + 14 * pl;
+          const gpc = ctx2.createRadialGradient(gx, gy, 2, gx, gy, rad);
+          gpc.addColorStop(0, "rgba(150, 235, 255, " + (0.5 + 0.28 * pl).toFixed(3) + ")");
+          gpc.addColorStop(0.45, "rgba(120, 210, 255, " + (0.2 + 0.14 * pl).toFixed(3) + ")");
+          gpc.addColorStop(1, "rgba(120, 210, 255, 0)");
+          ctx2.save();
+          ctx2.globalCompositeOperation = "lighter";
+          ctx2.fillStyle = gpc;
+          ctx2.beginPath();
+          ctx2.arc(gx, gy, rad, 0, Math.PI * 2);
+          ctx2.fill();
+          // a small pixel arrow bobbing above the monitor
+          const bob = Math.round(Math.sin(clock * 2.1) * 2);
+          const ay = gy - 40 + bob;
+          const aw = [9, 7, 5, 3];
+          ctx2.fillStyle = "rgba(190, 248, 255, " + (0.55 + 0.4 * pl).toFixed(3) + ")";
+          for (let r3 = 0; r3 < aw.length; r3++) {
+            ctx2.fillRect(gx - (aw[r3] - 1), ay + r3 * 3, aw[r3] * 2, 2);
+          }
+          ctx2.restore();
+        }
+      }
       if (room.windowRect) {
         const wr2 = room.windowRect;
         const inset = 3 * ART2;
