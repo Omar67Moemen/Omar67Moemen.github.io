@@ -13340,6 +13340,19 @@ function buildCorridor2() {
     const o = opts || {};
     const rig = art().player2;
     const p = art().player;
+    if (o.pose && (o.pose.rot || o.pose.squash)) {
+      const fr0 = null;
+      ctx2.save();
+      ctx2.translate(x2, floorY);
+      ctx2.rotate((o.pose.rot || 0) * Math.PI / 180);
+      ctx2.scale(1, o.pose.squash || 1);
+      const saved = { x2: x2, fy: floorY };
+      const inner = Object.assign({}, o);
+      delete inner.pose;
+      drawArthur(ctx2, 0, 0, inner);
+      ctx2.restore();
+      return;
+    }
     let name = o.sprite;
     if (!name) {
       if (o.down) name = "dead_1";
@@ -13379,11 +13392,14 @@ function buildCorridor2() {
     const fy = Math.round(floorY);
     const flip = !!o.flip;
     const ph = o.phase || 0;
+    const pose = o.pose || "idle";
+    const lean = pose === "windup" ? -3 : pose === "strike" ? 4 : 0;
     const step = o.moving ? Math.floor(ph * 6) % 2 : Math.floor(ph * 3) % 2;
     const breathe = o.moving ? 0 : Math.floor(ph * 3) % 2;
-    const px1 = function(dx, dy, w2, h2, c) {
+    const px1 = function(dx, dy, w2, h2, c, leanOff) {
+      const lo = leanOff == null ? (dy < -12 ? lean : 0) : leanOff;
       const bx = flip ? cx - dx - w2 : cx + dx;
-      px(ctx2, bx, fy + dy, w2, h2, c);
+      px(ctx2, bx + (flip ? -lo : lo), fy + dy, w2, h2, c);
     };
     if (step) {
       px1(-6, -13, 5, 13, SALEM.leg);
@@ -16576,7 +16592,7 @@ function buildCorridor2() {
       button: { amp: 0, dur: 0.3, dir: 1, lunge: 24, kind: "hammer" },
       side: { amp: 52, dur: 0.38, dir: -1, lunge: 58, kind: "lunge" }
     };
-    let qteMotion = QTE_MOTION.punch;
+    let qteMotion = QTE_MOTION.punch, salemPose = "idle", arthurPose = null;
     function pickQteMotion() {
       if (qteChain === "esc") return QTE_MOTION.side;
       if (qteChain === "elev") return QTE_MOTION.button;
@@ -17490,6 +17506,11 @@ function buildCorridor2() {
           salem.facing = -1;
         }
         qteSwingT += dt3;
+        salemPose = qteSwingT < 0.62 ? "windup" : qteSwingT < 0.9 ? "strike" : "recover";
+        if (qteDodge > 0) {
+          const dp = Math.min(1, Math.max(0, 1 - qteDodge / qteMotion.dur));
+          arthurPose = { rot: (qteMotion.dir < 0 ? -1 : 1) * 12 * Math.sin(Math.PI * dp), squash: 1 - 0.12 * Math.sin(Math.PI * dp) };
+        } else arthurPose = null;
         if (qteSwingT > 0.95) {
           qteSwingT = 0;
           salemStrike = 1;
@@ -17780,7 +17801,8 @@ function buildCorridor2() {
           flip: salem.facing < 0,
           phase: salem.phase,
           moving: salem.moving,
-          strike: salemStrike
+          strike: salemStrike,
+          pose: salemPose
         });
         if (salemStrike > 0.35) {
           const a2 = Math.min(1, (salemStrike - 0.35) / 0.6);
@@ -17820,6 +17842,7 @@ function buildCorridor2() {
         ctx2.globalAlpha = 1 - arthurInside * 0.7;
         const hobble = limp > 0 && arthur.moving ? (Math.floor(arthur.phase * 12) % 2 === 0 ? 1 : 0) : 0;
         drawArthur(ctx2, sx(arthur.x), fy + hobble, {
+          pose: arthurPose,
           flip: arthur.facing < 0,
           phase: arthur.phase * (limp > 0 ? 0.7 : 1),
           moving: arthur.moving,
@@ -18507,37 +18530,54 @@ function buildCorridor2() {
         const rr3 = r0 + (r1 - r0) * t01;
         ctx2.beginPath();
         ctx2.arc(cx, cy, r0, 0, Math.PI * 2);
-        ctx2.fillStyle = "rgba(8, 12, 18, 0.5)";
+        ctx2.fillStyle = "rgba(6, 10, 16, 0.34)";
         ctx2.fill();
-        ctx2.strokeStyle = "rgba(140, 230, 255, 0.5)";
-        ctx2.lineWidth = 2;
+        ctx2.strokeStyle = "rgba(200, 240, 255, 0.16)";
+        ctx2.lineWidth = 1.5;
+        ctx2.stroke();
+        ctx2.save();
+        ctx2.shadowColor = qteResolve > 0 ? "rgba(120,255,180,0.9)" : "rgba(255,214,130,0.9)";
+        ctx2.shadowBlur = 14 * scale;
+        ctx2.beginPath();
+        ctx2.arc(cx, cy, Math.max(2, rr3), 0, Math.PI * 2);
+        ctx2.strokeStyle = qteResolve > 0 ? "rgba(140, 255, 195, 1)" : "rgba(255, 226, 158, 1)";
+        ctx2.lineWidth = 4.5 * scale;
+        ctx2.stroke();
+        ctx2.restore();
+        ctx2.beginPath();
+        ctx2.arc(cx, cy, 11 * scale, 0, Math.PI * 2);
+        ctx2.strokeStyle = "rgba(240, 252, 255, 0.92)";
+        ctx2.lineWidth = 2 * scale;
         ctx2.stroke();
         ctx2.beginPath();
-        ctx2.arc(cx, cy, Math.max(1, rr3), 0, Math.PI * 2);
-        ctx2.strokeStyle = qteResolve > 0 ? "rgba(120, 255, 180, 0.95)" : "rgba(255, 210, 120, 0.95)";
-        ctx2.lineWidth = 5 * scale;
-        ctx2.stroke();
-        ctx2.fillStyle = "#fff3d6";
-        ctx2.font = "700 " + Math.round(24 * scale) + "px system-ui, sans-serif";
-        ctx2.fillText("!", cx, cy + 1);
-        ctx2.fillStyle = "rgba(232, 246, 255, 0.92)";
-        ctx2.font = "700 " + Math.round(13 * scale) + "px system-ui, sans-serif";
-        ctx2.fillText("دوس لما الحلقة توصل", cx, cy + r0 + 20 * scale);
+        ctx2.arc(cx, cy, 3.4 * scale, 0, Math.PI * 2);
+        ctx2.fillStyle = "rgba(255, 250, 240, 0.96)";
+        ctx2.fill();
       } else if (stage === "qte2") {
         const t01 = qteResolve > 0 ? 1 : Math.min(1, qteT / QTE_THROW);
         const cx = w * qtePos.x;
         const cy = h * qtePos.y;
         const r = (30 + 6 * Math.sin(qteT * 10)) * scale;
+        ctx2.save();
+        ctx2.shadowColor = "rgba(140, 240, 255, 0.9)";
+        ctx2.shadowBlur = 16 * scale;
         ctx2.beginPath();
         ctx2.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx2.fillStyle = "rgba(120, 235, 255, 0.16)";
+        ctx2.fillStyle = "rgba(90, 220, 255, 0.12)";
         ctx2.fill();
-        ctx2.strokeStyle = "rgba(150, 245, 255, 0.95)";
-        ctx2.lineWidth = 4 * scale;
+        ctx2.strokeStyle = "rgba(170, 248, 255, 1)";
+        ctx2.lineWidth = 3 * scale;
         ctx2.stroke();
-        ctx2.fillStyle = "#eafcff";
-        ctx2.font = "700 " + Math.round(13 * scale) + "px system-ui, sans-serif";
-        ctx2.fillText("دوس هنا", cx, cy);
+        ctx2.restore();
+        ctx2.beginPath();
+        ctx2.arc(cx, cy, 9 * scale, 0, Math.PI * 2);
+        ctx2.strokeStyle = "rgba(240, 254, 255, 0.9)";
+        ctx2.lineWidth = 2 * scale;
+        ctx2.stroke();
+        ctx2.beginPath();
+        ctx2.arc(cx, cy, 3 * scale, 0, Math.PI * 2);
+        ctx2.fillStyle = "rgba(255, 255, 255, 0.95)";
+        ctx2.fill();
         const fromX = w * 0.5;
         const toX = cx;
         const px3 = fromX + (toX - fromX) * t01;
@@ -18575,7 +18615,9 @@ function buildCorridor2() {
         ctx2.strokeRect(bx, by, bw, bh);
         ctx2.fillStyle = "#ffe9c2";
         ctx2.font = "700 " + Math.round(13 * scale) + "px system-ui, sans-serif";
-        ctx2.fillText("دوس بسرعة عشان تتخلص منه", bx + bw / 2, by - 16 * scale);
+        ctx2.fillStyle = "rgba(255, 240, 210, 0.8)";
+        ctx2.font = "700 " + Math.round(10 * scale) + "px system-ui, sans-serif";
+        ctx2.fillText("دوس", bx + bw / 2, by - 12 * scale);
       } else if (stage === "dead") {
         if (deadT > 0.9) {
           ctx2.fillStyle = "rgba(240, 245, 255, 0.92)";
@@ -19215,13 +19257,28 @@ function buildCorridor2() {
     reveal: "run",
     chase: "run",
     down: "run",
-    rescue: "run"
+    rescue: "run",
+    hall: "run",
+    kill: "witness",
+    look: "witness",
+    frozen: "witness",
+    runwall: "run",
+    leg: "run",
+    escape: "run",
+    qte1: "survive",
+    qte2: "survive",
+    qte3: "survive",
+    elevator: "lift",
+    "end-scene": "lift"
   };
   var OBJECTIVES = [
     { id: "pc", ar: "\u0631\u0648\u062D \u0644\u0644\u0643\u0645\u0628\u064A\u0648\u062A\u0631 \u0648\u062F\u0648\u0633 \u270B", en: "Go to the computer and tap \u270B" },
     { id: "talk", ar: "\u0627\u062A\u0643\u0644\u0645 \u0645\u0639 \u0648\u064A\u0644\u064A\u0627\u0645", en: "Talk to William" },
     { id: "door", ar: "\u0627\u0641\u062A\u062D \u0627\u0644\u0628\u0627\u0628 \u0648\u0627\u0637\u0644\u0639", en: "Open the door and step out" },
-    { id: "run", ar: "\u0627\u0647\u0631\u0628 \u0645\u0646 \u0633\u0627\u0644\u0645", en: "Get away from Salem" }
+    { id: "run", ar: "\u0627\u0647\u0631\u0628 \u0645\u0646 \u0633\u0627\u0644\u0645", en: "Get away from Salem" },
+    { id: "witness", ar: "\u0634\u0627\u0641 \u0627\u0644\u0644\u064A \u0628\u064A\u062D\u0635\u0644", en: "Witness what happens" },
+    { id: "survive", ar: "\u0627\u062A\u0641\u0627\u062F\u064A \u0627\u0644\u0636\u0631\u0628\u0627\u062A", en: "Dodge the blows" },
+    { id: "lift", ar: "\u0627\u0648\u0635\u0644 \u0644\u0644\u0623\u0633\u0627\u0646\u0633\u064A\u0631", en: "Reach the lift" }
   ];
   var MENU_ITEMS = [
     { id: "objectives", ar: "\u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0641\u064A \u0627\u0644\u0645\u0631\u062D\u0644\u0629", en: "This stage needs" },
