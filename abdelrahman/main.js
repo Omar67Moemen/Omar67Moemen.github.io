@@ -16464,7 +16464,6 @@ function buildCorridor2() {
     let elevT = 0, elevDoor = 0, figureT = 0, arthurInside = 0, endT = 0, endKnock = false;
     let legT = 0, legDrop = 0, legHit = false;
     let qteChain = "main", escQte = false, qteWorld = "hall", corrQte = false, deadT = 0, corrDodges = 0;
-    let pilot = false, pilotT = 0;
     const HALL_STOP = 1230;
     let limp = 0, dripT = 0;
     let drips2 = [];
@@ -16525,7 +16524,6 @@ function buildCorridor2() {
       flash2 = 1;
       cut = 1;
       sound("hit");
-      if (typeof window !== "undefined") { window.__log = window.__log || []; window.__log.push("FAIL hp=" + arthur.hp + " ms=" + Math.round(performance.now())); }
       qteResolve = 0.85;
       qteAgain = true;
       if (arthur.hp <= 0) {
@@ -16535,7 +16533,6 @@ function buildCorridor2() {
       }
     }
     function retryEscape() {
-      if (typeof window !== "undefined") { window.__log = window.__log || []; window.__log.push("RETRY ms=" + Math.round(performance.now())); }
       arthur.hp = t.hp;
       arthur.down = false;
       arthur.hurt = 0;
@@ -16586,7 +16583,6 @@ function buildCorridor2() {
         const fx2 = pos && typeof pos.fx === "number" ? pos.fx : 0.5;
         const fy2 = pos && typeof pos.fy === "number" ? pos.fy : qtePos.y;
         const near = Math.abs(fx2 - qtePos.x) < 0.19 && Math.abs(fy2 - qtePos.y) < 0.22;
-        if (typeof window !== "undefined") { window.__log = window.__log || []; window.__log.push((near ? "TAPOK " : "TAPMISS ") + "fx=" + fx2.toFixed(2) + " fy=" + fy2.toFixed(2) + " px=" + qtePos.x.toFixed(2) + " py=" + qtePos.y.toFixed(2) + " st=" + stage); }
         if (near) qteSucceed();
         else qteFail();
         return;
@@ -17363,34 +17359,8 @@ function buildCorridor2() {
         }
       }
       if (stage === "dead") {
-        if (typeof window !== "undefined" && !window.__deadFlag) { window.__deadFlag = 1; window.__log = window.__log || []; window.__log.push("DEAD ms=" + Math.round(performance.now())); }
         deadT += dt3;
         arthur.moving = false;
-      }
-      if (typeof window !== "undefined") window.__frames = (window.__frames || 0) + 1;
-      if (typeof document !== "undefined" && /pdbg=1/.test(location.search)) {
-        let dv = document.getElementById("pdbg");
-        if (!dv) { dv = document.createElement("div"); dv.id = "pdbg"; dv.style.cssText = "position:fixed;left:6px;top:210px;z-index:99999;color:#0f0;background:#000;font:13px monospace;padding:4px"; document.body.appendChild(dv); }
-        dv.textContent = "frames=" + window.__frames + " wpilot=" + window.__pilot + " pilot=" + pilot + " stage=" + stage + " np=" + (nearProp && nearProp.id) + " x=" + Math.round(arthur.x) + " hp=" + arthur.hp + " cut=" + cut.toFixed(2) + " dark=" + darkNow.toFixed(2) + " qT=" + qteT.toFixed(2) + " mash=" + mash.toFixed(1) + " need=" + QTE_MASH_NEED + " lim=" + QTE_MASH + " ring=" + QTE_RING;
-      }
-      if (pilot || (typeof window !== "undefined" && window.__pilot)) {
-        pilot = true;
-        pilotT += dt3;
-        if (dialogue && dialogue.active && pilotT > 0.7) {
-          dialogue.advance();
-          pilotT = 0;
-        } else if (stage === "explore" && pilotT > 0.9) {
-          if (nearProp) interact(nearProp);
-          else go2("william-enters");
-          pilotT = 0;
-        }
-        if (stage === "runwall" || stage === "hall" || stage === "escape") input.right = true;
-        if (stage === "dead") window.__pdeath = true;
-        const skipTap = (/pmiss=1/.test(location.search) && !window.__pdeath) || /pmiss=2/.test(location.search);
-        if (!skipTap && (stage === "qte1" || stage === "qte2") && qteResolve <= 0 && qteT > 0.6) qteTap({ fx: qtePos.x, fy: qtePos.y });
-        if (!skipTap && stage === "qte3" && qteResolve <= 0) qteTap(null);
-        if (!skipTap && stage === "elevator" && elevT > 0.5 && elevDoor <= 0) qteTap(null);
-        if (stage === "dead" && deadT > 1.1) retryEscape();
       }
       if (stage === "leg") {
         legT += dt3;
@@ -17665,29 +17635,11 @@ function buildCorridor2() {
         }
         ctx2.restore();
       }
-      if (typeof window !== "undefined" && window.__dbg) {
-        ctx2.save();
-        ctx2.fillStyle = "#9ef";
-        ctx2.font = "7px monospace";
-        ctx2.fillStyle = "rgba(255,0,0,0.9)";
-        ctx2.fillRect(Math.round(sx(arthur.x)), 0, 1, H2);
-        ctx2.fillStyle = "rgba(0,255,0,0.9)";
-        ctx2.fillRect(Math.round(sx(william.x)), 0, 1, H2);
-        ctx2.fillStyle = "rgba(255,255,0,0.9)";
-        ctx2.fillRect(Math.round(sx(salem.x)), 0, 1, H2);
-        ctx2.fillStyle = "#9ef";
-        ctx2.fillText("W3=" + W3 + " H2=" + H2 + " fy=" + fy + " cam=" + camX.toFixed(1) + " ax_s=" + sx(arthur.x) + " w_s=" + sx(william.x) + " s_s=" + sx(salem.x), 4, 40);
-        ctx2.fillText("st=" + stage + " cam=" + Math.round(camX) + " ax=" + Math.round(arthur.x) + " sal=" + Math.round(salem.x) + "/" + (salem.active ? 1 : 0) + " wil=" + Math.round(william.x) + "/" + (william.down ? 1 : 0) + " pool=" + pool2.toFixed(1), 4, 10);
-        ctx2.restore();
-      }
       } catch (err2) {
         if (typeof window !== "undefined") {
           window.__errs = window.__errs || [];
           window.__errs.push("scene: " + err2.message);
         }
-        ctx2.fillStyle = "#ff7a6a";
-        ctx2.font = "7px monospace";
-        ctx2.fillText("ERR " + err2.message, 4, 26);
       }
       if (flash2 > 0.02) {
         const ix = sx(HALL2.deadEndX - 22);
@@ -18518,9 +18470,6 @@ function buildCorridor2() {
       }
     }
     return {
-      dialogueOn() {
-        return !!(dialogue && dialogue.active);
-      },
       start() {
         arthur.x = 1e3;
         arthur.facing = 1;
@@ -18557,32 +18506,6 @@ function buildCorridor2() {
         drips2.length = 0;
         go2("explore");
         const qs2 = typeof location !== "undefined" && location.search ? location.search : "";
-        pilot = /pilot=1/.test(qs2);
-        const m2 = qs2.match(/beat=([a-z0-9]+)/);
-        if (m2) {
-          const beat = m2[1];
-          if (beat === "hall") go2("hall");
-          else if (beat === "kill" || beat === "qte1" || beat === "qte2" || beat === "qte3") {
-            go2("hall");
-            arthur.x = HALL_STOP;
-            go2("kill");
-            if (beat !== "kill") {
-              strikeIdx = KILL_HITS.length;
-              killT = 99;
-              go2(beat);
-            }
-          } else if (beat === "elevator" || beat === "escape" || beat === "runwall") go2(beat);
-          else if (beat === "leg" || beat === "look" || beat === "frozen") {
-            go2("hall");
-            arthur.x = HALL_STOP;
-            go2(beat);
-          }
-          const wm = qs2.match(/warp=([0-9.]+)/);
-          if (wm) {
-            const steps = Math.round(parseFloat(wm[1]) * 60);
-            for (let si = 0; si < steps; si++) update(1 / 60);
-          }
-        }
       },
       update,
       draw,
@@ -19313,38 +19236,11 @@ function buildCorridor2() {
       if (slot2 > 0) scene.setRoomStage(slot2, true);
       savedStage.current = slot2;
       setRoomStageUi(slot2);
-      const TICKMODE = typeof location !== "undefined" && /tick=1/.test(location.search);
-      const RAF = function(cb) {
-        if (TICKMODE) return setTimeout(function() { cb(performance.now()); }, 16);
-        return requestAnimationFrame(cb);
-      };
-      const CAF = function(h) {
-        if (TICKMODE) { clearTimeout(h); return; }
-        cancelAnimationFrame(h);
-      };
       function frame(now) {
-        try { frameBody(now); } catch (e) {
-          if (typeof window !== "undefined") window.__err = String(e && e.stack || e);
-          raf = requestAnimationFrame(frame);
-        }
-      }
-      function frameBody(now) {
         const dt3 = Math.min(0.05, (now - last) / 1e3);
         last = now;
         if (started.current && screenRef.current === "play") {
-          try {
-            if (typeof window !== "undefined" && window.__pilot) {
-              window.__ptap = (window.__ptap || 0) + dt3;
-              if (window.__ptap > 0.5) {
-                window.__ptap = 0;
-                try { if (scene.dialogueOn && scene.dialogueOn() && scene.advance) scene.advance(); } catch (e2) {}
-              }
-            }
-            scene.update(dt3);
-          } catch (e) {
-            if (typeof window !== "undefined") window.__err = String(e && e.stack || e);
-            throw e;
-          }
+          scene.update(dt3);
           const st3 = scene.stage;
           if (st3 !== stageWas) {
             stageWas = st3;
@@ -19380,9 +19276,9 @@ function buildCorridor2() {
           }
         }
         scene.draw(ctx2, view);
-        raf = RAF(frame);
+        raf = requestAnimationFrame(frame);
       }
-      raf = RAF(frame);
+      raf = requestAnimationFrame(frame);
       function down(e2) {
         if (e2.key === "ArrowLeft" || e2.key === "a") {
           input.left = true;
@@ -19406,7 +19302,7 @@ function buildCorridor2() {
       window.addEventListener("keydown", down);
       window.addEventListener("keyup", up);
       return function() {
-        CAF(raf);
+        cancelAnimationFrame(raf);
         window.removeEventListener("resize", fit);
         window.removeEventListener("keydown", down);
         window.removeEventListener("keyup", up);
@@ -19507,12 +19403,6 @@ function buildCorridor2() {
       started.current = true;
       audioStart();
       setScreen("play");
-    }
-    if (typeof window !== "undefined" && !window.__autoPlayed && /autoplay=1/.test(location.search)) {
-      window.__autoPlayed = true;
-      window.__dbg = /dbg=1/.test(location.search);
-      window.__pilot = /pilot=1/.test(location.search);
-      setTimeout(play, 250);
     }
     function currentObjective(l2) {
       const id2 = OBJECTIVE_STEP[stageNow] || "pc";
