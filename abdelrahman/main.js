@@ -12484,7 +12484,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     startHints: [
       {
         id: "walk",
-        text: "\u0627\u0645\u0634\u064A \u0628\u0640 \u25C0 \u0648 \u25B6",
+        text: "حرّك الاستيك يمين أو شمال",
         target: "right",
         done: function(state) {
           return state.input.right || state.input.left;
@@ -12511,7 +12511,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     tutorial: [
       {
         id: "run",
-        text: "\u062F\u0648\u0633 \u25B6 \u0639\u0634\u0627\u0646 \u062A\u062C\u0631\u064A \u0628\u0639\u064A\u062F \u0639\u0646 \u0633\u0627\u0644\u0645",
+        text: "زُقّ الاستيك يمين عشان تجري بعيد عن سالم",
         target: "right",
         done: function(state) {
           return state.input.right;
@@ -12520,7 +12520,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       },
       {
         id: "back",
-        text: "\u0648\u062F\u0648\u0633 \u25C0 \u062A\u0631\u062C\u0639 \u0644\u0648\u0631\u0627\u060C \u0645\u0634 \u0644\u0627\u0632\u0645 \u062A\u062C\u0631\u064A \u0641\u064A \u0627\u062A\u062C\u0627\u0647 \u0648\u0627\u062D\u062F",
+        text: "واسحب الاستيك شمال ترجع لورا، مش لازم تجري في اتجاه واحد",
         target: "left",
         done: function(state) {
           return state.input.left;
@@ -19284,7 +19284,7 @@ function buildCorridor2() {
     "end-scene": "lift"
   };
   var OBJECTIVES = [
-    { id: "pc", ar: "\u0631\u0648\u062D \u0644\u0644\u0643\u0645\u0628\u064A\u0648\u062A\u0631 \u0648\u062F\u0648\u0633 \u270B", en: "Go to the computer and tap \u270B" },
+    { id: "pc", ar: "روح للكمبيوتر ودوس الزر الأزرق (يد)", en: "Go to the computer and tap the blue (hand) button" },
     { id: "talk", ar: "\u0627\u062A\u0643\u0644\u0645 \u0645\u0639 \u0648\u064A\u0644\u064A\u0627\u0645", en: "Talk to William" },
     { id: "door", ar: "\u0627\u0641\u062A\u062D \u0627\u0644\u0628\u0627\u0628 \u0648\u0627\u0637\u0644\u0639", en: "Open the door and step out" },
     { id: "run", ar: "\u0627\u0647\u0631\u0628 \u0645\u0646 \u0633\u0627\u0644\u0645", en: "Get away from Salem" },
@@ -20096,7 +20096,7 @@ function buildCorridor2() {
         }
       ),
       /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(OmarGame, {}),
-      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Jo, { children: "\u0627\u0645\u0634\u064A \u0628\u0640 \u25C0 \u0648 \u25B6\u060C \u0648\u062F\u0648\u0633 \u270B \u062A\u0628\u0635 \u0639\u0644\u0649 \u0623\u064A \u062D\u0627\u062C\u0629 \u0641\u064A \u0627\u0644\u0623\u0648\u0636\u0629. \u0627\u0644\u0643\u0645\u0628\u064A\u0648\u062A\u0631 \u0647\u0648 \u0627\u0644\u0644\u064A \u0628\u064A\u062D\u0631\u0651\u0643 \u0627\u0644\u0645\u0634\u0647\u062F. \u0641\u064A \u0627\u0644\u0645\u0637\u0627\u0631\u062F\u0629: \u25B6 \u062A\u062C\u0631\u064A \u0648 \u25C0 \u062A\u0631\u062C\u0639\u060C \u0648\u063A\u064A\u0651\u0631 \u0627\u062A\u062C\u0627\u0647\u0643 \u0644\u0645\u0627 \u0633\u0627\u0644\u0645 \u064A\u0642\u0631\u0628." })
+      /* @__PURE__ */ (0, import_jsx_runtime28.jsx)(Jo, { children: "حرّك الاستيك يمين وشمال، ودوس الزر الأزرق (يد) تبص على أي حاجة في الأوضة. الكمبيوتر هو اللي بيحرّك المشهد. في المطاردة: الاستيك يمين تجري وشمال ترجع، والزر الأزرق للدودج، والأحمر للضرب." })
     ] }) });
   }
 
