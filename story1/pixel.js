@@ -38,7 +38,7 @@ function scaledCtx(ctx, k) {
     });
 }
 
-export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=17';
+export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=18';
 
 export const PALETTE = {
     k: '#0d0a12', K: '#171225', w: '#f4ece0', W: '#cfc6b8',
@@ -272,42 +272,140 @@ function drawFloor(ctx, worldW, floorY, H) {
 function drawWallProps(ctx, floorY) {
     // مشعاع تحت الشباك
     const rx = 240;
-    px(ctx, rx - 16, floorY - 18, 32, 13, '#4a4050');
-    px(ctx, rx - 16, floorY - 18, 32, 1, '#6a5f70');
-    for (let i = 0; i < 7; i++) px(ctx, rx - 14 + i * 4, floorY - 16, 2, 10, '#39303f');
-    px(ctx, rx - 16, floorY - 6, 32, 1, '#241d2a');
-    px(ctx, rx - 14, floorY - 5, 2, 5, '#2c2434');
-    px(ctx, rx + 12, floorY - 5, 2, 5, '#2c2434');
+    const radG = ctx.createLinearGradient(rx - 16, floorY - 18, rx + 16, floorY - 5);
+    radG.addColorStop(0, '#5a4f62');
+    radG.addColorStop(0.5, '#4a4050');
+    radG.addColorStop(1, '#2c2434');
+    roundRect(ctx, rx - 16, floorY - 18, 32, 13, 1.6);
+    ctx.fillStyle = radG;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(220, 210, 235, 0.18)';
+    roundRect(ctx, rx - 15, floorY - 17.4, 30, 1, 0.5);
+    ctx.fill();
+    for (let i = 0; i < 7; i++) {
+        const finG = ctx.createLinearGradient(0, floorY - 16, 0, floorY - 6);
+        finG.addColorStop(0, '#453a4d');
+        finG.addColorStop(1, '#2a2232');
+        roundRect(ctx, rx - 14 + i * 4, floorY - 16, 2.2, 10, 1.1);
+        ctx.fillStyle = finG;
+        ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(20, 16, 26, 0.6)';
+    roundRect(ctx, rx - 16, floorY - 6.4, 32, 1, 0.5);
+    ctx.fill();
+    ctx.fillStyle = '#2c2434';
+    roundRect(ctx, rx - 14, floorY - 5.4, 2.4, 5.4, 0.9);
+    ctx.fill();
+    roundRect(ctx, rx + 11.6, floorY - 5.4, 2.4, 5.4, 0.9);
+    ctx.fill();
 
     // رف حيطة صغير بحلل
-    px(ctx, 520, floorY - 84, 26, 2, '#4a3a2c');
-    px(ctx, 520, floorY - 82, 26, 1, '#241a14');
-    px(ctx, 523, floorY - 90, 6, 6, '#6d7f5a');
-    px(ctx, 524, floorY - 89, 4, 2, '#8fa877');
-    px(ctx, 532, floorY - 88, 5, 4, '#7a5a4a');
-    px(ctx, 539, floorY - 92, 4, 8, '#556b7a');
+    const shG = ctx.createLinearGradient(520, floorY - 84, 520, floorY - 80);
+    shG.addColorStop(0, '#6d4b30');
+    shG.addColorStop(1, '#2e1e12');
+    roundRect(ctx, 520, floorY - 84.4, 26, 2.6, 1);
+    ctx.fillStyle = shG;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 226, 190, 0.14)';
+    roundRect(ctx, 521, floorY - 84, 24, 0.8, 0.4);
+    ctx.fill();
+    // برطمان زجاج
+    const jarG = ctx.createLinearGradient(523, floorY - 90, 529, floorY - 82);
+    jarG.addColorStop(0, 'rgba(150, 175, 145, 0.85)');
+    jarG.addColorStop(1, 'rgba(60, 84, 60, 0.85)');
+    roundRect(ctx, 523, floorY - 90, 6, 6, 1.6);
+    ctx.fillStyle = jarG;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    roundRect(ctx, 523.8, floorY - 89, 1.4, 4, 0.7);
+    ctx.fill();
+    // علبة
+    const boxG = ctx.createLinearGradient(532, floorY - 88, 537, floorY - 84);
+    boxG.addColorStop(0, '#8d6a56');
+    boxG.addColorStop(1, '#4a3020');
+    roundRect(ctx, 532, floorY - 88, 5, 4, 0.9);
+    ctx.fillStyle = boxG;
+    ctx.fill();
+    // زجاجة
+    const botG = ctx.createLinearGradient(539, floorY - 92, 543, floorY - 84);
+    botG.addColorStop(0, '#7f97a8');
+    botG.addColorStop(1, '#2f4453');
+    roundRect(ctx, 539, floorY - 92, 4, 8, 1.4);
+    ctx.fillStyle = botG;
+    ctx.fill();
 
     // بيت عنكبوت في الركن
-    px(ctx, 4, 14, 1, 10, 'rgba(200, 195, 210, 0.10)');
-    px(ctx, 4, 14, 12, 1, 'rgba(200, 195, 210, 0.10)');
-    px(ctx, 6, 16, 7, 1, 'rgba(200, 195, 210, 0.07)');
-    px(ctx, 9, 18, 4, 1, 'rgba(200, 195, 210, 0.06)');
+    ctx.fillStyle = 'rgba(200, 195, 210, 0.10)';
+    roundRect(ctx, 4, 14, 0.9, 10, 0.45);
+    ctx.fill();
+    roundRect(ctx, 4, 14, 12, 0.9, 0.45);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(200, 195, 210, 0.07)';
+    roundRect(ctx, 6, 16, 7, 0.8, 0.4);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(200, 195, 210, 0.06)';
+    roundRect(ctx, 9, 18, 4, 0.8, 0.4);
+    ctx.fill();
 
     // براويز صغيرة في الفراغ
-    px(ctx, 930, floorY - 96, 13, 15, '#3a2c22');
-    px(ctx, 931, floorY - 95, 11, 13, '#243044');
-    px(ctx, 933, floorY - 92, 7, 7, 'rgba(200, 190, 170, 0.55)');
-    px(ctx, 906, floorY - 88, 10, 11, '#3a2c22');
-    px(ctx, 907, floorY - 87, 8, 9, '#2a2436');
-    px(ctx, 908, floorY - 85, 6, 4, 'rgba(230, 200, 150, 0.45)');
+    const f1G = ctx.createLinearGradient(930, floorY - 96, 943, floorY - 81);
+    f1G.addColorStop(0, '#5a4434');
+    f1G.addColorStop(1, '#241a12');
+    roundRect(ctx, 930, floorY - 96, 13, 15, 1.2);
+    ctx.fillStyle = f1G;
+    ctx.fill();
+    const p1G = ctx.createLinearGradient(931, floorY - 95, 942, floorY - 82);
+    p1G.addColorStop(0, '#33445e');
+    p1G.addColorStop(1, '#16202e');
+    roundRect(ctx, 931.2, floorY - 94.8, 10.6, 12.6, 0.9);
+    ctx.fillStyle = p1G;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(210, 200, 180, 0.45)';
+    roundRect(ctx, 933, floorY - 92, 7, 7, 3.4);
+    ctx.fill();
+    const f2G = ctx.createLinearGradient(906, floorY - 88, 916, floorY - 77);
+    f2G.addColorStop(0, '#5a4434');
+    f2G.addColorStop(1, '#241a12');
+    roundRect(ctx, 906, floorY - 88, 10, 11, 1.1);
+    ctx.fillStyle = f2G;
+    ctx.fill();
+    roundRect(ctx, 907.2, floorY - 86.8, 7.6, 8.6, 0.8);
+    ctx.fillStyle = '#2a2436';
+    ctx.fill();
+    ctx.fillStyle = 'rgba(240, 210, 160, 0.40)';
+    roundRect(ctx, 908, floorY - 85, 6, 4, 1.6);
+    ctx.fill();
+
     // رف تاني بحاجات
-    px(ctx, 744, floorY - 72, 22, 2, '#4a3a2c');
-    px(ctx, 746, floorY - 78, 4, 6, '#7a5a4a');
-    px(ctx, 752, floorY - 76, 3, 4, '#5b6b7a');
-    px(ctx, 757, floorY - 80, 5, 8, '#6d7f5a');
+    const sh2G = ctx.createLinearGradient(744, floorY - 72, 744, floorY - 68);
+    sh2G.addColorStop(0, '#6d4b30');
+    sh2G.addColorStop(1, '#2e1e12');
+    roundRect(ctx, 744, floorY - 72.4, 22, 2.4, 1);
+    ctx.fillStyle = sh2G;
+    ctx.fill();
+    const i1G = ctx.createLinearGradient(746, floorY - 78, 750, floorY - 72);
+    i1G.addColorStop(0, '#96705a');
+    i1G.addColorStop(1, '#4a3020');
+    roundRect(ctx, 746, floorY - 78, 4, 6, 1);
+    ctx.fillStyle = i1G;
+    ctx.fill();
+    roundRect(ctx, 752, floorY - 76, 3, 4, 0.9);
+    ctx.fillStyle = '#63788a';
+    ctx.fill();
+    const i3G = ctx.createLinearGradient(757, floorY - 80, 762, floorY - 72);
+    i3G.addColorStop(0, 'rgba(150, 175, 145, 0.9)');
+    i3G.addColorStop(1, 'rgba(70, 96, 70, 0.9)');
+    roundRect(ctx, 757, floorY - 80, 5, 8, 1.4);
+    ctx.fillStyle = i3G;
+    ctx.fill();
+
     // شق في الحيطة
-    px(ctx, 880, floorY - 100, 1, 22, 'rgba(12, 9, 16, 0.35)');
-    px(ctx, 881, floorY - 78, 1, 10, 'rgba(12, 9, 16, 0.25)');
+    ctx.fillStyle = 'rgba(12, 9, 16, 0.35)';
+    roundRect(ctx, 880, floorY - 100, 0.9, 22, 0.45);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(12, 9, 16, 0.25)';
+    roundRect(ctx, 881, floorY - 78, 0.9, 10, 0.45);
+    ctx.fill();
 }
 
 

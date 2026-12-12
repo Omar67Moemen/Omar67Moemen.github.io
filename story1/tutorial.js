@@ -2,7 +2,7 @@
 // تعليم جوه اللعب: سطر واحد بيظهر فوق الشاشة، وبيخلص لما اللاعب يعمل اللي مطلوب.
 // مفيش شاشة تعليم منفصلة: التعليم بيقعد فوق اللعب نفسه ويختفي لوحده.
 
-import { pixelPanel } from './pixel.js?v=17';
+import { pixelPanel } from './pixel.js?v=18';
 
 export function createTutorial(steps, options) {
     const settings = Object.assign({ hold: 0.6, fade: 0.35 }, options || {});
