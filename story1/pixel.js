@@ -38,7 +38,7 @@ function scaledCtx(ctx, k) {
     });
 }
 
-export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=16';
+export { drawArthur, drawWilliam, drawSalem } from './sprites.js?v=17';
 
 export const PALETTE = {
     k: '#0d0a12', K: '#171225', w: '#f4ece0', W: '#cfc6b8',
@@ -1381,8 +1381,12 @@ function neonBar(ctx, x, y, w, h, color, strength) {
     ctx.fillRect(x - w * 2, y - h * 3, w * 5, h * 7);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    px(ctx, x, y, w, h, color);
-    px(ctx, x, y, w, Math.max(1, h * 0.35), '#ffffff');
+    roundRect(ctx, x, y, w, h, Math.min(h, w) / 2.2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    roundRect(ctx, x + 0.4, y + 0.25, w - 0.8, Math.max(0.8, h * 0.42), Math.min(h, w) / 3);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
 }
 
 function drawCyber(ctx, worldW, floorY, H, byKind, stage) {
@@ -1398,17 +1402,33 @@ function drawCyber(ctx, worldW, floorY, H, byKind, stage) {
         const x0 = Math.floor(rnd() * worldW);
         const len = 30 + Math.floor(rnd() * 90);
         const sag = 4 + Math.floor(rnd() * 8);
-        for (let j = 0; j < len; j += 1) {
-            const yy = 6 + Math.round(Math.sin((j / len) * Math.PI) * sag);
-            px(ctx, x0 + j, yy, 1, 1, i % 3 === 0 ? '#2a2434' : '#1d1826');
+        const cableG = ctx.createLinearGradient(x0, 6, x0 + len, 6 + sag);
+        cableG.addColorStop(0, i % 3 === 0 ? '#3a3348' : '#282134');
+        cableG.addColorStop(0.5, i % 3 === 0 ? '#2a2434' : '#1d1826');
+        cableG.addColorStop(1, '#141019');
+        ctx.fillStyle = cableG;
+        for (let j = 0; j < len; j += 1.1) {
+            const yy = 6 + Math.sin((j / len) * Math.PI) * sag;
+            roundRect(ctx, x0 + j, yy, 1.5, 0.95, 0.45);
+            ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(150, 132, 175, 0.09)';
+        for (let j = 0; j < len; j += 1.5) {
+            const yy = 6 + Math.sin((j / len) * Math.PI) * sag;
+            roundRect(ctx, x0 + j, yy - 0.25, 1.1, 0.4, 0.2);
+            ctx.fill();
         }
     }
     // كابل نازل من السقف لحد المكتب
-    for (let j = 0; j < 60; j += 1) {
+    for (let j = 0; j < 60; j += 0.8) {
         const yy = 8 + j;
-        const xx = deskX + 22 + Math.round(Math.sin(j * 0.08) * 3);
-        px(ctx, xx, yy, 1, 1, '#241e2e');
-        px(ctx, xx + 1, yy, 1, 1, '#100c16');
+        const xx = deskX + 22 + Math.sin(j * 0.08) * 3;
+        ctx.fillStyle = '#241e2e';
+        roundRect(ctx, xx, yy, 1.6, 0.95, 0.45);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(120, 104, 145, 0.15)';
+        roundRect(ctx, xx + 0.25, yy + 0.15, 0.9, 0.4, 0.2);
+        ctx.fill();
     }
 
     // نيون أحمر فوق الباب
@@ -1606,27 +1626,45 @@ function drawCyber(ctx, worldW, floorY, H, byKind, stage) {
 function holoPanel(ctx, x, y, w, h, opts) {
     const o = opts || {};
     const tint = o.tint || '79, 227, 255';
+    // البانل نفسه: زجاج مضيء بحواف مدورة
     ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createLinearGradient(x, y, x, y + h);
-    g.addColorStop(0, 'rgba(' + tint + ', 0.20)');
-    g.addColorStop(0.5, 'rgba(' + tint + ', 0.07)');
-    g.addColorStop(1, 'rgba(' + tint + ', 0.16)');
+    g.addColorStop(0, 'rgba(' + tint + ', 0.22)');
+    g.addColorStop(0.45, 'rgba(' + tint + ', 0.08)');
+    g.addColorStop(1, 'rgba(' + tint + ', 0.17)');
+    roundRect(ctx, x, y, w, h, 1.8);
     ctx.fillStyle = g;
-    ctx.fillRect(x, y, w, h);
-    // خطوط بيانات
+    ctx.fill();
+    // خطوط بيانات مدورة
     const rows = Math.max(3, Math.floor(h / 4));
     for (let i = 0; i < rows; i++) {
         const ly = y + 2 + i * 4;
-        const lw = Math.max(2, Math.round(w * (0.25 + ((i * 37) % 60) / 100)));
-        ctx.fillStyle = 'rgba(' + tint + ', ' + (0.30 + (i % 3) * 0.12).toFixed(2) + ')';
-        ctx.fillRect(x + 2, ly, lw, 1);
+        const lw = Math.max(2, w * (0.25 + ((i * 37) % 60) / 100));
+        const lg = ctx.createLinearGradient(x + 2, ly, x + 2 + lw, ly);
+        lg.addColorStop(0, 'rgba(' + tint + ', ' + (0.46 + (i % 3) * 0.12).toFixed(2) + ')');
+        lg.addColorStop(1, 'rgba(' + tint + ', ' + (0.16 + (i % 3) * 0.08).toFixed(2) + ')');
+        ctx.fillStyle = lg;
+        roundRect(ctx, x + 2, ly, lw, 1.1, 0.55);
+        ctx.fill();
     }
+    // لمعان علوي
+    ctx.fillStyle = 'rgba(233, 251, 255, 0.10)';
+    roundRect(ctx, x + 1, y + 0.8, w - 2, 1.4, 0.7);
+    ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
-    // إطار
-    px(ctx, x, y, w, 1, 'rgba(' + tint + ', 0.75)');
-    px(ctx, x, y + h - 1, w, 1, 'rgba(' + tint + ', 0.55)');
-    px(ctx, x, y, 1, h, 'rgba(' + tint + ', 0.45)');
-    px(ctx, x + w - 1, y, 1, h, 'rgba(' + tint + ', 0.45)');
+    // إطار مدور
+    roundRect(ctx, x, y, w, 1, 0.5);
+    ctx.fillStyle = 'rgba(' + tint + ', 0.70)';
+    ctx.fill();
+    roundRect(ctx, x, y + h - 1, w, 1, 0.5);
+    ctx.fillStyle = 'rgba(' + tint + ', 0.50)';
+    ctx.fill();
+    roundRect(ctx, x, y, 1, h, 0.5);
+    ctx.fillStyle = 'rgba(' + tint + ', 0.42)';
+    ctx.fill();
+    roundRect(ctx, x + w - 1, y, 1, h, 0.5);
+    ctx.fillStyle = 'rgba(' + tint + ', 0.42)';
+    ctx.fill();
 }
 
 function drawFuturistic(ctx, worldW, floorY, H, byKind, stage) {
@@ -1657,26 +1695,64 @@ function drawFuturistic(ctx, worldW, floorY, H, byKind, stage) {
     ctx.globalCompositeOperation = 'source-over';
     // شعاع تحت الشاشة
     for (let i = 0; i < 6; i++) {
-        px(ctx, hx + 20 + i * 0.4, hy + 28 + i, 6 - i, 1, 'rgba(79, 227, 255, ' + (0.16 - i * 0.02).toFixed(2) + ')');
+        roundRect(ctx, hx + 20 + i * 0.4, hy + 28 + i, 6 - i, 1, 0.5);
+        ctx.fillStyle = 'rgba(79, 227, 255, ' + (0.16 - i * 0.02).toFixed(2) + ')';
+        ctx.fill();
     }
 
     // 2) الحيطة الذكية: بانل كبير داكن بشبكة وحالة
     const swX = winX + 196;
     const swY = floorY - 104;
-    px(ctx, swX - 2, swY - 2, 62, 44, '#0e1119');
-    px(ctx, swX, swY, 58, 40, st >= 1 ? '#131a26' : '#0d0f16');
-    for (let gx = 0; gx < 58; gx += 4) px(ctx, swX + gx, swY, 1, 40, 'rgba(79, 227, 255, 0.06)');
-    for (let gy = 0; gy < 40; gy += 4) px(ctx, swX, swY + gy, 58, 1, 'rgba(79, 227, 255, 0.06)');
+    // إطار البانل
+    const swFrameG = ctx.createLinearGradient(swX - 2, swY - 2, swX + 60, swY + 42);
+    swFrameG.addColorStop(0, '#1c2130');
+    swFrameG.addColorStop(1, '#0a0c12');
+    roundRect(ctx, swX - 2.4, swY - 2.4, 62.8, 44.8, 2.4);
+    ctx.fillStyle = swFrameG;
+    ctx.fill();
+    const swG = ctx.createLinearGradient(swX, swY, swX + 58, swY + 40);
+    swG.addColorStop(0, st >= 1 ? '#16202e' : '#101319');
+    swG.addColorStop(1, st >= 1 ? '#0e1420' : '#0a0c12');
+    roundRect(ctx, swX, swY, 58, 40, 1.8);
+    ctx.fillStyle = swG;
+    ctx.fill();
+    // شبكة خفيفة
+    ctx.fillStyle = 'rgba(79, 227, 255, 0.055)';
+    for (let gx = 0; gx < 58; gx += 4) {
+        roundRect(ctx, swX + gx, swY + 1, 0.5, 38, 0.25);
+        ctx.fill();
+    }
+    for (let gy = 0; gy < 40; gy += 4) {
+        roundRect(ctx, swX + 1, swY + gy, 56, 0.5, 0.25);
+        ctx.fill();
+    }
+    // لمعان الزجاج
+    ctx.fillStyle = 'rgba(200, 235, 255, 0.05)';
+    roundRect(ctx, swX + 1.2, swY + 1, 55.6, 3, 1.5);
+    ctx.fill();
     if (st >= 2) {
         for (let i = 0; i < 5; i++) {
-            px(ctx, swX + 5 + i * 10, swY + 26 - i, 3, 8 + i * 2, 'rgba(79, 227, 255, 0.45)');
-            px(ctx, swX + 5 + i * 10, swY + 26 - i, 3, 1, 'rgba(233, 251, 255, 0.8)');
+            const bG = ctx.createLinearGradient(0, swY + 26 - i, 0, swY + 34 + i);
+            bG.addColorStop(0, 'rgba(233, 251, 255, 0.85)');
+            bG.addColorStop(0.35, 'rgba(79, 227, 255, 0.55)');
+            bG.addColorStop(1, 'rgba(79, 227, 255, 0.18)');
+            roundRect(ctx, swX + 5 + i * 10, swY + 26 - i, 3.4, 8 + i * 2, 1.2);
+            ctx.fillStyle = bG;
+            ctx.fill();
         }
-        px(ctx, swX + 4, swY + 34, 22, 2, 'rgba(255, 79, 163, 0.55)');
-        px(ctx, swX + 30, swY + 34, 14, 2, 'rgba(79, 227, 255, 0.45)');
+        roundRect(ctx, swX + 4, swY + 34, 22, 2, 1);
+        ctx.fillStyle = 'rgba(255, 79, 163, 0.55)';
+        ctx.fill();
+        roundRect(ctx, swX + 30, swY + 34, 14, 2, 1);
+        ctx.fillStyle = 'rgba(79, 227, 255, 0.45)';
+        ctx.fill();
     } else if (st >= 1) {
-        px(ctx, swX + 5, swY + 32, 30, 2, 'rgba(79, 227, 255, 0.22)');
-        px(ctx, swX + 5, swY + 36, 16, 2, 'rgba(79, 227, 255, 0.16)');
+        roundRect(ctx, swX + 5, swY + 32, 30, 2, 1);
+        ctx.fillStyle = 'rgba(79, 227, 255, 0.24)';
+        ctx.fill();
+        roundRect(ctx, swX + 5, swY + 36, 16, 2, 1);
+        ctx.fillStyle = 'rgba(79, 227, 255, 0.16)';
+        ctx.fill();
     }
 
     // 3) أوضبة كبسولة: حرف مضيء على السرير
@@ -1686,17 +1762,38 @@ function drawFuturistic(ctx, worldW, floorY, H, byKind, stage) {
     // 4) كيبورد هولوجرام قدام المكتب
     for (let i = 0; i < 5; i++) {
         for (let j = 0; j < 3; j++) {
-            px(ctx, deskX - 26 + i * 5, floorY - 20 + j * 2, 3, 1, 'rgba(120, 220, 255, ' + (0.12 + (i + j) % 2 * 0.08).toFixed(2) + ')');
+            roundRect(ctx, deskX - 26 + i * 5, floorY - 20 + j * 2, 3.2, 1.2, 0.6);
+            ctx.fillStyle = 'rgba(120, 220, 255, ' + (0.14 + (i + j) % 2 * 0.08).toFixed(2) + ')';
+            ctx.fill();
         }
     }
 
     // 5) تلاجة ذكية: شاشة على الباب
-    px(ctx, fridgeX - 2, floorY - 46, 14, 16, '#101823');
-    for (let i = 0; i < 4; i++) px(ctx, fridgeX, floorY - 44 + i * 3, 10, 1, 'rgba(79, 227, 255, ' + (0.35 + i * 0.1).toFixed(2) + ')');
-    px(ctx, fridgeX + 1, floorY - 32, 6, 1, 'rgba(255, 79, 163, 0.6)');
+    const fsG = ctx.createLinearGradient(fridgeX - 2, floorY - 46, fridgeX + 12, floorY - 30);
+    fsG.addColorStop(0, '#152233');
+    fsG.addColorStop(1, '#0a1119');
+    roundRect(ctx, fridgeX - 2.4, floorY - 46.4, 14.8, 16.8, 1.8);
+    ctx.fillStyle = fsG;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(200, 235, 255, 0.10)';
+    roundRect(ctx, fridgeX - 1.4, floorY - 45.4, 12.8, 1.6, 0.8);
+    ctx.fill();
+    for (let i = 0; i < 4; i++) {
+        const lineG = ctx.createLinearGradient(fridgeX, 0, fridgeX + 10, 0);
+        lineG.addColorStop(0, 'rgba(79, 227, 255, ' + (0.45 + i * 0.1).toFixed(2) + ')');
+        lineG.addColorStop(1, 'rgba(79, 227, 255, 0.12)');
+        roundRect(ctx, fridgeX, floorY - 44 + i * 3, 10, 1, 0.5);
+        ctx.fillStyle = lineG;
+        ctx.fill();
+    }
+    roundRect(ctx, fridgeX + 1, floorY - 32, 6, 1, 0.5);
+    ctx.fillStyle = 'rgba(255, 79, 163, 0.6)';
+    ctx.fill();
 
     // 6) تليفزيون بقى بانل رقيق طاير
-    px(ctx, tvX - 20, floorY - 40, 40, 1, 'rgba(79, 227, 255, 0.30)');
+    roundRect(ctx, tvX - 20, floorY - 40.4, 40, 1.4, 0.7);
+    ctx.fillStyle = 'rgba(79, 227, 255, 0.30)';
+    ctx.fill();
     ctx.globalCompositeOperation = 'lighter';
     const tg = ctx.createRadialGradient(tvX, floorY - 30, 3, tvX, floorY - 30, 40);
     tg.addColorStop(0, 'rgba(120, 190, 235, 0.16)');
@@ -1708,12 +1805,26 @@ function drawFuturistic(ctx, worldW, floorY, H, byKind, stage) {
     // 7) منفذ عصبي على الحيطة + كابل نازل منه
     const portX = 1140;
     const portY = floorY - 66;
-    px(ctx, portX - 3, portY - 3, 7, 7, '#0d1018');
-    px(ctx, portX - 2, portY - 2, 5, 5, '#1b2530');
-    px(ctx, portX - 1, portY - 1, 3, 3, 'rgba(255, 79, 163, 0.85)');
-    for (let j = 0; j < 40; j += 1) {
-        const xx = portX + Math.round(Math.sin(j * 0.13) * 4);
-        px(ctx, xx, portY + 4 + j, 1, 1, '#1a1420');
+    roundRect(ctx, portX - 3.4, portY - 3.4, 7.8, 7.8, 2.2);
+    ctx.fillStyle = '#0d1018';
+    ctx.fill();
+    const pkG = ctx.createRadialGradient(portX, portY, 0.4, portX, portY, 3.6);
+    pkG.addColorStop(0, '#2b3a4a');
+    pkG.addColorStop(1, '#131b26');
+    roundRect(ctx, portX - 2.2, portY - 2.2, 5.4, 5.4, 1.6);
+    ctx.fillStyle = pkG;
+    ctx.fill();
+    const neonDot = ctx.createRadialGradient(portX, portY, 0.2, portX, portY, 2.2);
+    neonDot.addColorStop(0, '#ffd0e6');
+    neonDot.addColorStop(1, 'rgba(255, 79, 163, 0.8)');
+    roundRect(ctx, portX - 1.2, portY - 1.2, 3.4, 3.4, 1.4);
+    ctx.fillStyle = neonDot;
+    ctx.fill();
+    for (let j = 0; j < 40; j += 0.9) {
+        const xx = portX + Math.sin(j * 0.13) * 4;
+        roundRect(ctx, xx, portY + 4 + j, 1.3, 0.95, 0.45);
+        ctx.fillStyle = '#1a1420';
+        ctx.fill();
     }
 
     // 8) نجفة حلقات طايرة بدل اللمبة العادية
@@ -1740,20 +1851,46 @@ function drawFuturistic(ctx, worldW, floorY, H, byKind, stage) {
     const holoX = 1300;
     const holoY = floorY - 6;
     ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 34; i++) {
-        const w = Math.round(i * 0.45);
-        px(ctx, holoX - w, holoY - i, w * 2, 1, 'rgba(79, 227, 255, ' + (0.05 + (34 - i) * 0.004).toFixed(3) + ')');
-    }
+    const pyG = ctx.createLinearGradient(0, holoY - 34, 0, holoY);
+    pyG.addColorStop(0, 'rgba(233, 251, 255, 0.16)');
+    pyG.addColorStop(0.5, 'rgba(79, 227, 255, 0.10)');
+    pyG.addColorStop(1, 'rgba(79, 227, 255, 0.02)');
+    ctx.fillStyle = pyG;
+    ctx.beginPath();
+    ctx.moveTo(holoX, holoY - 34);
+    ctx.lineTo(holoX + 15, holoY);
+    ctx.lineTo(holoX - 15, holoY);
+    ctx.closePath();
+    ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
-    px(ctx, holoX - 6, holoY - 34, 12, 1, 'rgba(233, 251, 255, 0.45)');
-    px(ctx, holoX - 4, holoY - 30, 8, 8, 'rgba(79, 227, 255, 0.30)');
-    px(ctx, holoX - 2, holoY - 28, 4, 4, 'rgba(233, 251, 255, 0.55)');
-    px(ctx, holoX - 14, holoY - 1, 28, 1, 'rgba(79, 227, 255, 0.35)');
+    roundRect(ctx, holoX - 6, holoY - 34.4, 12, 1.2, 0.6);
+    ctx.fillStyle = 'rgba(233, 251, 255, 0.45)';
+    ctx.fill();
+    const holoBoxG = ctx.createLinearGradient(holoX - 4, holoY - 30, holoX + 4, holoY - 22);
+    holoBoxG.addColorStop(0, 'rgba(120, 220, 255, 0.42)');
+    holoBoxG.addColorStop(1, 'rgba(79, 227, 255, 0.16)');
+    roundRect(ctx, holoX - 4.4, holoY - 30.4, 8.8, 8.8, 2);
+    ctx.fillStyle = holoBoxG;
+    ctx.fill();
+    roundRect(ctx, holoX - 2, holoY - 28, 4, 4, 1.2);
+    ctx.fillStyle = 'rgba(233, 251, 255, 0.55)';
+    ctx.fill();
+    roundRect(ctx, holoX - 14, holoY - 1.4, 28, 1.4, 0.7);
+    ctx.fillStyle = 'rgba(79, 227, 255, 0.32)';
+    ctx.fill();
 
     // 10) شرايط إضاءة مخفية في السقف
     for (let x = 40; x < worldW; x += 220) {
-        px(ctx, x, 11, 60, 1, 'rgba(79, 227, 255, 0.22)');
-        px(ctx, x, 12, 60, 1, 'rgba(79, 227, 255, 0.08)');
+        const stripG = ctx.createLinearGradient(x, 0, x + 60, 0);
+        stripG.addColorStop(0, 'rgba(79, 227, 255, 0)');
+        stripG.addColorStop(0.5, 'rgba(79, 227, 255, 0.30)');
+        stripG.addColorStop(1, 'rgba(79, 227, 255, 0)');
+        roundRect(ctx, x, 11, 60, 1.2, 0.6);
+        ctx.fillStyle = stripG;
+        ctx.fill();
+        roundRect(ctx, x + 6, 12.4, 48, 0.9, 0.45);
+        ctx.fillStyle = 'rgba(79, 227, 255, 0.08)';
+        ctx.fill();
     }
 }
 
