@@ -12982,10 +12982,55 @@ function buildHall2(time) {
       ctx.fillStyle = 'rgba(90, 160, 190, 0.35)';
       ctx.fillRect(413 + fx2 * 26, 57, 14, 20);
     }
+    hallSofa(900, 210);
+    hallSofa(1210, 170);
+    // كرسي منفرد
+    ctx.fillStyle = 'rgba(20, 29, 40, 0.96)';
+    ctx.fillRect(690, fy - 24, 34, 16);
+    ctx.fillRect(690, fy - 34, 8, 12);
+    ctx.fillStyle = 'rgba(36, 50, 66, 0.96)';
+    ctx.fillRect(694, fy - 21, 26, 9);
+    ctx.fillStyle = 'rgba(12, 18, 26, 0.96)';
+    ctx.fillRect(694, fy - 8, 3, 8);
+    ctx.fillRect(716, fy - 8, 3, 8);
+    // أباجورة أرضية
+    ctx.fillStyle = 'rgba(24, 34, 46, 0.96)';
+    ctx.fillRect(860, fy - 40, 3, 40);
+    ctx.fillRect(852, fy - 2, 19, 3);
+    ctx.fillStyle = 'rgba(255, 226, 160, 0.85)';
+    ctx.fillRect(853, fy - 48, 17, 9);
+    ctx.fillStyle = 'rgba(255, 226, 160, 0.18)';
+    ctx.fillRect(846, fy - 58, 31, 22);
+    // ساعة على الحيطة
+    ctx.fillStyle = 'rgba(16, 24, 34, 0.96)';
+    ctx.fillRect(1000, 46, 22, 22);
+    ctx.fillStyle = 'rgba(200, 226, 240, 0.55)';
+    ctx.fillRect(1002, 48, 18, 18);
+    ctx.fillStyle = 'rgba(12, 18, 26, 0.9)';
+    ctx.fillRect(1010, 51, 2, 8);
+    ctx.fillRect(1010, 57, 6, 2);
+    // كشك/ماكينة على الحيطة
+    ctx.fillStyle = 'rgba(14, 22, 30, 0.96)';
+    ctx.fillRect(1300, fy - 52, 44, 52);
+    ctx.fillStyle = 'rgba(70, 210, 220, 0.35)';
+    ctx.fillRect(1304, fy - 48, 36, 20);
+    ctx.fillStyle = 'rgba(255, 190, 90, 0.5)';
+    ctx.fillRect(1304, fy - 24, 36, 4);
+    // براويز على الحيطة اليمين
+    for (let fx3 = 0; fx3 < 2; fx3++) {
+      ctx.fillStyle = 'rgba(16, 24, 34, 0.96)';
+      ctx.fillRect(1060 + fx3 * 34, 52, 26, 30);
+      ctx.fillStyle = 'rgba(150, 120, 190, 0.3)';
+      ctx.fillRect(1063 + fx3 * 34, 55, 20, 24);
+    }
     ctx.fillStyle = 'rgba(40, 26, 40, 0.5)';
     ctx.fillRect(160, fy + 4, 620, H - fy - 10);
     ctx.fillStyle = 'rgba(120, 90, 140, 0.18)';
     ctx.fillRect(166, fy + 7, 608, 3);
+    ctx.fillStyle = 'rgba(30, 40, 52, 0.5)';
+    ctx.fillRect(880, fy + 4, 460, H - fy - 10);
+    ctx.fillStyle = 'rgba(90, 140, 170, 0.16)';
+    ctx.fillRect(886, fy + 7, 448, 3);
     // ---------- طبقة ظل عامة فوق الحيطة ----------
     const shade = ctx.createLinearGradient(0, 0, 0, fy);
     shade.addColorStop(0, 'rgba(6, 9, 14, 0.45)');
