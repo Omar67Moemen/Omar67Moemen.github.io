@@ -12954,7 +12954,7 @@ function buildHall2(time) {
     return canvas;
 }
 // ممر بره الشقة فيه باب الأسانسير
-const CORR2 = { worldWidth: 640, pixelHeight: 170, floorY: 134, doorX: 520, K: 2 };
+const CORR2 = { worldWidth: 1000, pixelHeight: 170, floorY: 134, doorX: 880, K: 2 };
 function buildCorridor2() {
     const W = CORR2.worldWidth, H = CORR2.pixelHeight, fy = CORR2.floorY, K = CORR2.K;
     const cvs = document.createElement("canvas");
@@ -16420,7 +16420,7 @@ function buildCorridor2() {
     }
     let elevT = 0, elevDoor = 0, figureT = 0, arthurInside = 0, endT = 0, endKnock = false;
     let legT = 0, legDrop = 0, legHit = false;
-    let qteChain = "main", escQte = false, qteWorld = "hall", corrQte = false, deadT = 0;
+    let qteChain = "main", escQte = false, qteWorld = "hall", corrQte = false, deadT = 0, corrDodges = 0;
     let pilot = false, pilotT = 0;
     const HALL_STOP = 1230;
     let limp = 0, dripT = 0;
@@ -17385,14 +17385,15 @@ function buildCorridor2() {
         salem.facing = 1;
         salem.moving = true;
         salem.phase = (salem.phase + dt3 * 1.9) % 1;
-        if (!corrQte && elevT > 0.4) {
+        if (corrDodges < 2 && elevT > 0.5 + corrDodges * 1.8) {
+          corrDodges += 1;
           corrQte = true;
           qteChain = "elev";
           qteWorld = "corr";
           go2("qte1");
           return;
         }
-        if (elevT > 0.35) elevDoor = Math.min(1, elevDoor + dt3 / 0.55);
+        if (corrDodges >= 2 && elevT > 0.35) elevDoor = Math.min(1, elevDoor + dt3 / 0.55);
         if (elevDoor >= 1) figureT = Math.min(1, figureT + dt3 / 0.55);
         if (figureT >= 0.9) arthurInside = Math.min(1, arthurInside + dt3 / 0.5);
         if (arthurInside >= 1) go2("end-scene");
