@@ -13393,7 +13393,7 @@ function buildCorridor2() {
     const flip = !!o.flip;
     const ph = o.phase || 0;
     const pose = o.pose || "idle";
-    const lean = pose === "windup" ? -3 : pose === "strike" ? 4 : 0;
+    const lean = pose === "windup" ? -5 : pose === "strike" ? 7 : 0;
     const step = o.moving ? Math.floor(ph * 6) % 2 : Math.floor(ph * 3) % 2;
     const breathe = o.moving ? 0 : Math.floor(ph * 3) % 2;
     const px1 = function(dx, dy, w2, h2, c, leanOff) {
@@ -16576,7 +16576,7 @@ function buildCorridor2() {
     let flash = 0;
     let hallCanvas2 = null, corrCanvas2 = null;
     let hallT = 0, killT = 0, strikeIdx = 0, walkHitIdx = 0, wallT = 0, escT = 0, escDodges = 0, goOutT = 0, escBreath = false;
-    let blood2 = [], pool2 = 0, flash2 = 0, wHit = 0, salemStrike = 0, cut = 0, darkNow = 0, camZoom = 1, camT = 0, qteSwingT = 0, qteDodge = 0, qteBaseX = 0;
+    let blood2 = [], pool2 = 0, flash2 = 0, wHit = 0, salemStrike = 0, cut = 0, darkNow = 0, camZoom = 1, camT = 0, qteSwingT = 0, qteDodge = 0, qteBaseX = 0, recoilX = 0, salemPush = 0;
     let lookT = 0, frozenT = 0, qteT = 0, qteFails = 0, qteSide = 1, qteResolve = 0, mash = 0, qteAgain = false;
     const QTE_ZONES = [
       { x: 0.26, y: 0.44 }, { x: 0.5, y: 0.42 }, { x: 0.74, y: 0.46 },
@@ -16688,12 +16688,14 @@ function buildCorridor2() {
       return Math.max(0.55, 1 - lost * 0.15);
     }
     function qteSucceed() {
+      recoilX = arthur.x < salem.x ? -3 : 3;
       qteResolve = 0.9;
       flash2 = 1;
       shake = Math.max(shake, 0.55);
       sound(stage === "qte3" ? "rustle" : "land");
     }
     function qteFail() {
+      recoilX = arthur.x < salem.x ? -8 : 8;
       qteFails += 1;
       arthur.hp = Math.max(0, arthur.hp - 1);
       arthur.hurt = 0.4;
@@ -17300,7 +17302,8 @@ function buildCorridor2() {
           focusX = Math.max(CORR2.doorX - 90, arthur.x);
         } else if (inHall()) {
           worldW3 = HALL2.worldWidth;
-          if (stage === "kill" || stage === "look" || stage === "frozen" || stage === "qte1" || stage === "qte2" || stage === "qte3" || stage === "leg") focusX = arthur.x + 20;
+          if (stage === "qte1" || stage === "qte2" || stage === "qte3") focusX = (arthur.x + salem.x) / 2;
+          else if (stage === "kill" || stage === "look" || stage === "frozen" || stage === "leg") focusX = arthur.x + 20;
           else if (stage === "runwall") focusX = arthur.x + 30;
         }
         camWant = Math.max(0, Math.min(worldW3 - buffer.width, focusX - buffer.width / 2));
@@ -17323,12 +17326,16 @@ function buildCorridor2() {
           if (drips2.length > 90) drips2.shift();
         }
       }
+      if (recoilX !== 0) {
+        recoilX *= Math.pow(0.0005, dt3);
+        if (Math.abs(recoilX) < 0.25) recoilX = 0;
+      }
       if (salemStrike > 0) salemStrike = Math.max(0, salemStrike - dt3 * 3.4);
       if (wHit > 0) wHit = Math.max(0, wHit - dt3 * 3.8);
       if (flash2 > 0) flash2 = Math.max(0, flash2 - dt3 * 6);
       if (cut > 0) cut = Math.max(0, cut - dt3 * 7.5);
       camT += dt3;
-      const zoomWant = (stage === "qte1" || stage === "qte2" || stage === "qte3") ? 1.92 : 1;
+      const zoomWant = (stage === "qte1" || stage === "qte2" || stage === "qte3") ? 1.45 : 1;
       const zoomRate = zoomWant > camZoom ? 7.5 : 4.2;
       camZoom += (zoomWant - camZoom) * Math.min(1, dt3 * zoomRate);
       darkNow += (((t.hp - Math.max(0, Math.min(t.hp, arthur.hp))) * 0.22) - darkNow) * Math.min(1, dt3 * 9);
@@ -17508,6 +17515,7 @@ function buildCorridor2() {
         }
         qteSwingT += dt3;
         salemPose = qteSwingT < 0.62 ? "windup" : qteSwingT < 0.9 ? "strike" : "recover";
+        salemPush = qteSwingT < 0.62 ? -4 : qteSwingT < 0.9 ? 9 : 0;
         if (qteDodge > 0) {
           const dp = Math.min(1, Math.max(0, 1 - qteDodge / qteMotion.dur));
           arthurPose = { rot: (qteMotion.dir < 0 ? -1 : 1) * 12 * Math.sin(Math.PI * dp), squash: 1 - 0.12 * Math.sin(Math.PI * dp) };
@@ -17798,7 +17806,7 @@ function buildCorridor2() {
       }
       if (salem.active) {
         characterShadow(ctx2, sx(salem.x), 0.5);
-        drawSalem(ctx2, sx(salem.x), fy, {
+        drawSalem(ctx2, sx(salem.x + salemPush * salem.facing), fy, {
           flip: salem.facing < 0,
           phase: salem.phase,
           moving: salem.moving,
@@ -17823,9 +17831,13 @@ function buildCorridor2() {
         characterShadow(ctx2, sx(arthur.x), 0.42);
         ctx2.save();
         ctx2.globalAlpha = 1 - arthurInside * 0.7;
-        const hobble = limp > 0 && arthur.moving ? (Math.floor(arthur.phase * 12) % 2 === 0 ? 1 : 0) : 0;
-        drawArthur(ctx2, sx(arthur.x), fy + hobble, {
-          pose: arthurPose,
+        const limpWalk = limp > 0 && arthur.moving;
+        const limpPhase = arthur.phase * Math.PI * 2;
+        const hobble = limpWalk ? Math.round(1.6 + 1.6 * Math.sin(limpPhase)) : 0;
+        const leanDeg = limpWalk ? 3.5 * arthur.facing : 0;
+        const poseNow = arthurPose && (arthurPose.rot || arthurPose.squash) ? arthurPose : leanDeg ? { rot: leanDeg, squash: 1 } : arthurPose;
+        drawArthur(ctx2, sx(arthur.x + recoilX), fy + hobble, {
+          pose: poseNow,
           flip: arthur.facing < 0,
           phase: arthur.phase * (limp > 0 ? 0.7 : 1),
           moving: arthur.moving,
@@ -17833,13 +17845,18 @@ function buildCorridor2() {
           sprite: stage === "dead" ? "dead_1" : arthurSprite()
         });
         if (limp > 0) {
-          const ax2 = Math.round(sx(arthur.x));
+          const ax2 = Math.round(sx(arthur.x + recoilX));
           const fdir = arthur.facing < 0 ? -1 : 1;
+          const fr2 = Math.floor(arthur.phase * 12) % 12;
+          const swing = limpWalk ? (fr2 % 4 < 2 ? 1 : -1) : 0;
+          const bobY = limpWalk && fr2 % 4 < 2 ? 1 : 0;
+          const bx2 = ax2 + fdir * (2 + swing) - 2;
+          const by2 = Math.round(fy) + hobble - 9 + bobY;
           ctx2.fillStyle = "rgba(150, 12, 18, 0.95)";
-          ctx2.fillRect(ax2 - 2 + fdir, Math.round(fy) - 11, 4, 8);
-          ctx2.fillRect(ax2 - 1 + fdir, Math.round(fy) - 4, 2, 4);
+          ctx2.fillRect(bx2, by2, 4, 7);
+          ctx2.fillRect(bx2 + 1, by2 + 7, 2, 4);
           ctx2.fillStyle = "rgba(90, 6, 10, 0.9)";
-          ctx2.fillRect(ax2 - 2 + fdir, Math.round(fy) - 6, 4, 2);
+          ctx2.fillRect(bx2, by2 + 3, 4, 2);
         }
         ctx2.restore();
       }
