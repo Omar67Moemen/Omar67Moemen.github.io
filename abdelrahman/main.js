@@ -14302,36 +14302,143 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     ctx2.fillStyle = cool;
     ctx2.fillRect(0, floorY, worldW, fh);
   }
-  function drawWallProps(ctx2, floorY) {
-    const rx = 240;
-    px4(ctx2, rx - 16, floorY - 18, 32, 13, "#4a4050");
-    px4(ctx2, rx - 16, floorY - 18, 32, 1, "#6a5f70");
-    for (let i = 0; i < 7; i++) px4(ctx2, rx - 14 + i * 4, floorY - 16, 2, 10, "#39303f");
-    px4(ctx2, rx - 16, floorY - 6, 32, 1, "#241d2a");
-    px4(ctx2, rx - 14, floorY - 5, 2, 5, "#2c2434");
-    px4(ctx2, rx + 12, floorY - 5, 2, 5, "#2c2434");
-    px4(ctx2, 520, floorY - 84, 26, 2, "#4a3a2c");
-    px4(ctx2, 520, floorY - 82, 26, 1, "#241a14");
-    px4(ctx2, 523, floorY - 90, 6, 6, "#6d7f5a");
-    px4(ctx2, 524, floorY - 89, 4, 2, "#8fa877");
-    px4(ctx2, 532, floorY - 88, 5, 4, "#7a5a4a");
-    px4(ctx2, 539, floorY - 92, 4, 8, "#556b7a");
-    px4(ctx2, 4, 14, 1, 10, "rgba(200, 195, 210, 0.10)");
-    px4(ctx2, 4, 14, 12, 1, "rgba(200, 195, 210, 0.10)");
-    px4(ctx2, 6, 16, 7, 1, "rgba(200, 195, 210, 0.07)");
-    px4(ctx2, 9, 18, 4, 1, "rgba(200, 195, 210, 0.06)");
-    px4(ctx2, 930, floorY - 96, 13, 15, "#3a2c22");
-    px4(ctx2, 931, floorY - 95, 11, 13, "#243044");
-    px4(ctx2, 933, floorY - 92, 7, 7, "rgba(200, 190, 170, 0.55)");
-    px4(ctx2, 906, floorY - 88, 10, 11, "#3a2c22");
-    px4(ctx2, 907, floorY - 87, 8, 9, "#2a2436");
-    px4(ctx2, 908, floorY - 85, 6, 4, "rgba(230, 200, 150, 0.45)");
-    px4(ctx2, 744, floorY - 72, 22, 2, "#4a3a2c");
-    px4(ctx2, 746, floorY - 78, 4, 6, "#7a5a4a");
-    px4(ctx2, 752, floorY - 76, 3, 4, "#5b6b7a");
-    px4(ctx2, 757, floorY - 80, 5, 8, "#6d7f5a");
-    px4(ctx2, 880, floorY - 100, 1, 22, "rgba(12, 9, 16, 0.35)");
-    px4(ctx2, 881, floorY - 78, 1, 10, "rgba(12, 9, 16, 0.25)");
+  function drawWallProps(ctx, floorY) {
+      // مشعاع تحت الشباك
+      const rx = 240;
+      const radG = ctx.createLinearGradient(rx - 16, floorY - 18, rx + 16, floorY - 5);
+      radG.addColorStop(0, '#5a4f62');
+      radG.addColorStop(0.5, '#4a4050');
+      radG.addColorStop(1, '#2c2434');
+      roundRect(ctx, rx - 16, floorY - 18, 32, 13, 1.6);
+      ctx.fillStyle = radG;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(220, 210, 235, 0.18)';
+      roundRect(ctx, rx - 15, floorY - 17.4, 30, 1, 0.5);
+      ctx.fill();
+      for (let i = 0; i < 7; i++) {
+          const finG = ctx.createLinearGradient(0, floorY - 16, 0, floorY - 6);
+          finG.addColorStop(0, '#453a4d');
+          finG.addColorStop(1, '#2a2232');
+          roundRect(ctx, rx - 14 + i * 4, floorY - 16, 2.2, 10, 1.1);
+          ctx.fillStyle = finG;
+          ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(20, 16, 26, 0.6)';
+      roundRect(ctx, rx - 16, floorY - 6.4, 32, 1, 0.5);
+      ctx.fill();
+      ctx.fillStyle = '#2c2434';
+      roundRect(ctx, rx - 14, floorY - 5.4, 2.4, 5.4, 0.9);
+      ctx.fill();
+      roundRect(ctx, rx + 11.6, floorY - 5.4, 2.4, 5.4, 0.9);
+      ctx.fill();
+
+      // رف حيطة صغير بحلل
+      const shG = ctx.createLinearGradient(520, floorY - 84, 520, floorY - 80);
+      shG.addColorStop(0, '#6d4b30');
+      shG.addColorStop(1, '#2e1e12');
+      roundRect(ctx, 520, floorY - 84.4, 26, 2.6, 1);
+      ctx.fillStyle = shG;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 226, 190, 0.14)';
+      roundRect(ctx, 521, floorY - 84, 24, 0.8, 0.4);
+      ctx.fill();
+      // برطمان زجاج
+      const jarG = ctx.createLinearGradient(523, floorY - 90, 529, floorY - 82);
+      jarG.addColorStop(0, 'rgba(150, 175, 145, 0.85)');
+      jarG.addColorStop(1, 'rgba(60, 84, 60, 0.85)');
+      roundRect(ctx, 523, floorY - 90, 6, 6, 1.6);
+      ctx.fillStyle = jarG;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      roundRect(ctx, 523.8, floorY - 89, 1.4, 4, 0.7);
+      ctx.fill();
+      // علبة
+      const boxG = ctx.createLinearGradient(532, floorY - 88, 537, floorY - 84);
+      boxG.addColorStop(0, '#8d6a56');
+      boxG.addColorStop(1, '#4a3020');
+      roundRect(ctx, 532, floorY - 88, 5, 4, 0.9);
+      ctx.fillStyle = boxG;
+      ctx.fill();
+      // زجاجة
+      const botG = ctx.createLinearGradient(539, floorY - 92, 543, floorY - 84);
+      botG.addColorStop(0, '#7f97a8');
+      botG.addColorStop(1, '#2f4453');
+      roundRect(ctx, 539, floorY - 92, 4, 8, 1.4);
+      ctx.fillStyle = botG;
+      ctx.fill();
+
+      // بيت عنكبوت في الركن
+      ctx.fillStyle = 'rgba(200, 195, 210, 0.10)';
+      roundRect(ctx, 4, 14, 0.9, 10, 0.45);
+      ctx.fill();
+      roundRect(ctx, 4, 14, 12, 0.9, 0.45);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(200, 195, 210, 0.07)';
+      roundRect(ctx, 6, 16, 7, 0.8, 0.4);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(200, 195, 210, 0.06)';
+      roundRect(ctx, 9, 18, 4, 0.8, 0.4);
+      ctx.fill();
+
+      // براويز صغيرة في الفراغ
+      const f1G = ctx.createLinearGradient(930, floorY - 96, 943, floorY - 81);
+      f1G.addColorStop(0, '#5a4434');
+      f1G.addColorStop(1, '#241a12');
+      roundRect(ctx, 930, floorY - 96, 13, 15, 1.2);
+      ctx.fillStyle = f1G;
+      ctx.fill();
+      const p1G = ctx.createLinearGradient(931, floorY - 95, 942, floorY - 82);
+      p1G.addColorStop(0, '#33445e');
+      p1G.addColorStop(1, '#16202e');
+      roundRect(ctx, 931.2, floorY - 94.8, 10.6, 12.6, 0.9);
+      ctx.fillStyle = p1G;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(210, 200, 180, 0.45)';
+      roundRect(ctx, 933, floorY - 92, 7, 7, 3.4);
+      ctx.fill();
+      const f2G = ctx.createLinearGradient(906, floorY - 88, 916, floorY - 77);
+      f2G.addColorStop(0, '#5a4434');
+      f2G.addColorStop(1, '#241a12');
+      roundRect(ctx, 906, floorY - 88, 10, 11, 1.1);
+      ctx.fillStyle = f2G;
+      ctx.fill();
+      roundRect(ctx, 907.2, floorY - 86.8, 7.6, 8.6, 0.8);
+      ctx.fillStyle = '#2a2436';
+      ctx.fill();
+      ctx.fillStyle = 'rgba(240, 210, 160, 0.40)';
+      roundRect(ctx, 908, floorY - 85, 6, 4, 1.6);
+      ctx.fill();
+
+      // رف تاني بحاجات
+      const sh2G = ctx.createLinearGradient(744, floorY - 72, 744, floorY - 68);
+      sh2G.addColorStop(0, '#6d4b30');
+      sh2G.addColorStop(1, '#2e1e12');
+      roundRect(ctx, 744, floorY - 72.4, 22, 2.4, 1);
+      ctx.fillStyle = sh2G;
+      ctx.fill();
+      const i1G = ctx.createLinearGradient(746, floorY - 78, 750, floorY - 72);
+      i1G.addColorStop(0, '#96705a');
+      i1G.addColorStop(1, '#4a3020');
+      roundRect(ctx, 746, floorY - 78, 4, 6, 1);
+      ctx.fillStyle = i1G;
+      ctx.fill();
+      roundRect(ctx, 752, floorY - 76, 3, 4, 0.9);
+      ctx.fillStyle = '#63788a';
+      ctx.fill();
+      const i3G = ctx.createLinearGradient(757, floorY - 80, 762, floorY - 72);
+      i3G.addColorStop(0, 'rgba(150, 175, 145, 0.9)');
+      i3G.addColorStop(1, 'rgba(70, 96, 70, 0.9)');
+      roundRect(ctx, 757, floorY - 80, 5, 8, 1.4);
+      ctx.fillStyle = i3G;
+      ctx.fill();
+
+      // شق في الحيطة
+      ctx.fillStyle = 'rgba(12, 9, 16, 0.35)';
+      roundRect(ctx, 880, floorY - 100, 0.9, 22, 0.45);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(12, 9, 16, 0.25)';
+      roundRect(ctx, 881, floorY - 78, 0.9, 10, 0.45);
+      ctx.fill();
   }
   function drawWindow(ctx2, x2, floorY, stage) {
     const st3 = stage | 0;
@@ -14950,81 +15057,211 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     roundRect(ctx2, left - 4.6, floorY + 1.6, w2 + 9, 0.8, 0.4);
     ctx2.fill();
   }
-  function drawRug(ctx2, x2, floorY, H2) {
-    const w2 = 190;
-    const left = x2 - w2 / 2;
-    const top = floorY + 3;
-    const h2 = Math.min(H2 - top - 4, 18);
-    px4(ctx2, left, top, w2, h2, PALETTE2.P);
-    px4(ctx2, left + 1, top + 1, w2 - 2, h2 - 2, PALETTE2.p);
-    px4(ctx2, left + 5, top + 3, w2 - 10, h2 - 6, "rgba(20, 16, 30, 0.35)");
-    px4(ctx2, left + 6, top + 4, w2 - 12, h2 - 8, PALETTE2.P);
-    for (let i = 0; i < 7; i++) {
-      px4(ctx2, left + 12 + i * 24, top + 5, 7, 2, "rgba(240, 200, 120, 0.16)");
-      px4(ctx2, left + 12 + i * 24, top + h2 - 7, 7, 2, "rgba(240, 200, 120, 0.16)");
-    }
-    for (let i = 0; i < w2; i += 3) {
-      px4(ctx2, left + i, top - 1, 1, 1, PALETTE2.p);
-      px4(ctx2, left + i, top + h2, 1, 1, PALETTE2.p);
-    }
+  function drawRug(ctx, x, floorY, H) {
+      const w = 190;
+      const left = x - w / 2;
+      const top = floorY + 3;
+      const h = Math.min(H - top - 4, 18);
+      // السجادة
+      const rugG = ctx.createLinearGradient(left, top, left + w, top + h);
+      rugG.addColorStop(0, '#6c4f7c');
+      rugG.addColorStop(0.45, '#553c68');
+      rugG.addColorStop(1, '#33224a');
+      roundRect(ctx, left, top, w, h, 2.2);
+      ctx.fillStyle = rugG;
+      ctx.fill();
+      // إطار داخلي
+      ctx.fillStyle = 'rgba(18, 12, 26, 0.28)';
+      roundRect(ctx, left + 4.4, top + 2.6, w - 8.8, h - 5.2, 1.6);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(108, 79, 124, 0.85)';
+      roundRect(ctx, left + 5.6, top + 3.6, w - 11.2, h - 7.2, 1.4);
+      ctx.fill();
+      // نقشة
+      ctx.fillStyle = 'rgba(243, 200, 110, 0.18)';
+      for (let i = 0; i < 7; i++) {
+          roundRect(ctx, left + 12 + i * 24, top + 4.6, 7.6, 1.8, 0.9);
+          ctx.fill();
+          roundRect(ctx, left + 12 + i * 24, top + h - 6.4, 7.6, 1.8, 0.9);
+          ctx.fill();
+      }
+      // لمعة خفيفة من نور الأوضة
+      ctx.fillStyle = 'rgba(255, 235, 255, 0.06)';
+      roundRect(ctx, left + 6, top + 3.4, w - 12, 2.2, 1.1);
+      ctx.fill();
+      // شراشيب
+      ctx.fillStyle = '#4a3358';
+      for (let i = 0; i < w; i += 3) {
+          roundRect(ctx, left + i, top - 1.4, 0.9, 1.4, 0.45);
+          ctx.fill();
+          roundRect(ctx, left + i, top + h, 0.9, 1.4, 0.45);
+          ctx.fill();
+      }
   }
-  function drawLamp(ctx2, x2, floorY) {
-    const shadeY = 18;
-    px4(ctx2, x2, 0, 1, shadeY, PALETTE2.k);
-    px4(ctx2, x2 - 9, shadeY, 18, 2, PALETTE2.T);
-    for (let i = 0; i < 6; i++) {
-      px4(ctx2, x2 - 8 + i, shadeY + 2 + i, 16 - i * 2, 1, PALETTE2.T);
-    }
-    px4(ctx2, x2 - 8, shadeY + 2, 16, 1, PALETTE2.t);
-    px4(ctx2, x2 - 2, shadeY + 8, 4, 3, "#fff3c9");
-    px4(ctx2, x2 - 1, shadeY + 8, 2, 2, "#ffffff");
-    const g = ctx2.createLinearGradient(x2, shadeY + 10, x2, floorY + 4);
-    g.addColorStop(0, "rgba(255, 205, 130, 0.34)");
-    g.addColorStop(0.5, "rgba(255, 190, 110, 0.14)");
-    g.addColorStop(1, "rgba(255, 190, 110, 0)");
-    ctx2.fillStyle = g;
-    ctx2.beginPath();
-    ctx2.moveTo(x2 - 6, shadeY + 10);
-    ctx2.lineTo(x2 + 6, shadeY + 10);
-    ctx2.lineTo(x2 + 74, floorY + 2);
-    ctx2.lineTo(x2 - 74, floorY + 2);
-    ctx2.closePath();
-    ctx2.fill();
-    const pool = ctx2.createRadialGradient(x2, floorY + 1, 4, x2, floorY + 1, 78);
-    pool.addColorStop(0, "rgba(255, 200, 120, 0.26)");
-    pool.addColorStop(1, "rgba(255, 200, 120, 0)");
-    ctx2.fillStyle = pool;
-    ctx2.fillRect(x2 - 80, floorY - 12, 160, 30);
+  function drawLamp(ctx, x, floorY) {
+      const shadeY = 18;
+      // السلك
+      ctx.fillStyle = '#0d0a12';
+      roundRect(ctx, x - 0.5, 0, 1, shadeY, 0.5);
+      ctx.fill();
+      // ظل الشمعدان
+      const shadeG = ctx.createLinearGradient(x - 9, shadeY, x + 9, shadeY + 10);
+      shadeG.addColorStop(0, '#6d4b30');
+      shadeG.addColorStop(0.5, '#8a6142');
+      shadeG.addColorStop(1, '#3a2618');
+      ctx.beginPath();
+      ctx.moveTo(x - 9, shadeY + 1);
+      ctx.lineTo(x + 9, shadeY + 1);
+      ctx.lineTo(x + 7, shadeY + 9.4);
+      ctx.lineTo(x - 7, shadeY + 9.4);
+      ctx.closePath();
+      ctx.fillStyle = shadeG;
+      ctx.fill();
+      // حرف النور
+      ctx.fillStyle = 'rgba(255, 232, 186, 0.55)';
+      roundRect(ctx, x - 8.2, shadeY + 1, 16.4, 1.1, 0.55);
+      ctx.fill();
+      // اللمبة
+      const bulbG = ctx.createRadialGradient(x, shadeY + 9.4, 0.5, x, shadeY + 9.4, 4.4);
+      bulbG.addColorStop(0, '#ffffff');
+      bulbG.addColorStop(0.5, '#fff3c9');
+      bulbG.addColorStop(1, 'rgba(255, 220, 150, 0)');
+      ctx.fillStyle = bulbG;
+      roundRect(ctx, x - 3.2, shadeY + 7, 6.4, 4.6, 2.2);
+      ctx.fill();
+      // برج النور
+      const g = ctx.createLinearGradient(x, shadeY + 10, x, floorY + 4);
+      g.addColorStop(0, 'rgba(255, 205, 130, 0.30)');
+      g.addColorStop(0.5, 'rgba(255, 190, 110, 0.12)');
+      g.addColorStop(1, 'rgba(255, 190, 110, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x - 6, shadeY + 10);
+      ctx.lineTo(x + 6, shadeY + 10);
+      ctx.lineTo(x + 74, floorY + 2);
+      ctx.lineTo(x - 74, floorY + 2);
+      ctx.closePath();
+      ctx.fill();
+      // بقعة النور على الأرض
+      const pool = ctx.createRadialGradient(x, floorY + 1, 4, x, floorY + 1, 78);
+      pool.addColorStop(0, 'rgba(255, 200, 120, 0.24)');
+      pool.addColorStop(0.6, 'rgba(255, 190, 110, 0.10)');
+      pool.addColorStop(1, 'rgba(255, 200, 120, 0)');
+      ctx.fillStyle = pool;
+      ctx.fillRect(x - 80, floorY - 12, 160, 30);
   }
-  function drawClock(ctx2, x2, floorY) {
-    const y = floorY - 118;
-    px4(ctx2, x2 - 5, y, 11, 11, PALETTE2.u);
-    px4(ctx2, x2 - 4, y + 1, 9, 9, "#d9cfc4");
-    px4(ctx2, x2 - 1, y + 3, 1, 3, PALETTE2.k);
-    px4(ctx2, x2 - 1, y + 6, 2, 1, PALETTE2.k);
+  function drawClock(ctx, x, floorY) {
+      const y = floorY - 118;
+      // الإطار
+      const caseG = ctx.createLinearGradient(x - 6, y, x + 6, y + 12);
+      caseG.addColorStop(0, '#4a3020');
+      caseG.addColorStop(1, '#241708');
+      roundRect(ctx, x - 5.6, y - 0.6, 11.2, 12.2, 5.6);
+      ctx.fillStyle = caseG;
+      ctx.fill();
+      // الوش
+      const faceG = ctx.createRadialGradient(x - 1, y + 3, 0.6, x, y + 5.5, 5.4);
+      faceG.addColorStop(0, '#fbf5e9');
+      faceG.addColorStop(1, '#c3b8a8');
+      roundRect(ctx, x - 4.4, y + 0.6, 8.8, 9.8, 4.9);
+      ctx.fillStyle = faceG;
+      ctx.fill();
+      // علامات الساعة
+      ctx.fillStyle = 'rgba(30, 24, 20, 0.55)';
+      roundRect(ctx, x - 0.35, y + 1.8, 0.7, 1.2, 0.35);
+      ctx.fill();
+      roundRect(ctx, x - 0.35, y + 7.8, 0.7, 1.2, 0.35);
+      ctx.fill();
+      roundRect(ctx, x - 3.2, y + 4.9, 1.2, 0.7, 0.35);
+      ctx.fill();
+      roundRect(ctx, x + 2, y + 4.9, 1.2, 0.7, 0.35);
+      ctx.fill();
+      // العقارب
+      ctx.fillStyle = '#241a16';
+      roundRect(ctx, x - 0.4, y + 3, 0.8, 2.8, 0.4);
+      ctx.fill();
+      roundRect(ctx, x - 0.35, y + 5.2, 2.2, 0.8, 0.4);
+      ctx.fill();
   }
-  function drawWallBits(ctx2, floorY) {
-    px4(ctx2, 700, floorY - 104, 16, 12, PALETTE2.u);
-    px4(ctx2, 701, floorY - 103, 14, 10, "#2a3346");
-    px4(ctx2, 703, floorY - 100, 4, 4, "rgba(230, 220, 200, 0.7)");
-    px4(ctx2, 709, floorY - 101, 4, 5, "rgba(200, 170, 140, 0.6)");
-    drawClock(ctx2, 470, floorY);
-    px4(ctx2, 1140, floorY - 46, 3, 4, PALETTE2.M);
-    px4(ctx2, 1141, floorY - 45, 1, 2, PALETTE2.m);
-    px4(ctx2, 960, floorY - 70, 2, 2, PALETTE2.M);
-    px4(ctx2, 958, floorY - 68, 8, 2, PALETTE2.M);
-    px4(ctx2, 961, floorY - 66, 6, 14, PALETTE2.B);
-    px4(ctx2, 962, floorY - 64, 4, 10, PALETTE2.b);
-    px4(ctx2, 380, floorY - 48, 26, 1, "rgba(8, 6, 12, 0.55)");
-    px4(ctx2, 1050, floorY - 48, 34, 1, "rgba(8, 6, 12, 0.55)");
+  function drawWallBits(ctx, floorY) {
+      // برواز صور
+      const frG = ctx.createLinearGradient(700, floorY - 104, 716, floorY - 92);
+      frG.addColorStop(0, '#6d4b30');
+      frG.addColorStop(1, '#33210f');
+      roundRect(ctx, 700, floorY - 104, 16, 12, 1);
+      ctx.fillStyle = frG;
+      ctx.fill();
+      const phG = ctx.createLinearGradient(701, floorY - 103, 715, floorY - 93);
+      phG.addColorStop(0, '#2f3a52');
+      phG.addColorStop(1, '#1b2334');
+      roundRect(ctx, 701.2, floorY - 102.8, 13.6, 9.6, 0.7);
+      ctx.fillStyle = phG;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(230, 220, 200, 0.55)';
+      roundRect(ctx, 703, floorY - 100.6, 4.4, 4.4, 2.2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(200, 170, 140, 0.45)';
+      roundRect(ctx, 709, floorY - 101.6, 4.2, 5.4, 1.4);
+      ctx.fill();
+      // ساعة حيطة
+      drawClock(ctx, 470, floorY);
+      // مفتاح النور
+      const swG = ctx.createLinearGradient(1140, floorY - 46, 1143, floorY - 42);
+      swG.addColorStop(0, '#b8c4d2');
+      swG.addColorStop(1, '#5c6673');
+      roundRect(ctx, 1139.4, floorY - 46.4, 4.2, 5.2, 1);
+      ctx.fillStyle = swG;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(20, 24, 32, 0.55)';
+      roundRect(ctx, 1140.6, floorY - 45.4, 1.8, 2.6, 0.7);
+      ctx.fill();
+      // شماعة وعليها قميص
+      ctx.fillStyle = '#aab6c4';
+      roundRect(ctx, 960.6, floorY - 70.4, 1, 1.6, 0.5);
+      ctx.fill();
+      roundRect(ctx, 958, floorY - 68.6, 6.4, 1.2, 0.6);
+      ctx.fill();
+      const shG = ctx.createLinearGradient(960, floorY - 66, 968, floorY - 50);
+      shG.addColorStop(0, '#6fa6cc');
+      shG.addColorStop(1, '#2f5b7c');
+      roundRect(ctx, 961, floorY - 66.4, 5.6, 14, 1.4);
+      ctx.fillStyle = shG;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      roundRect(ctx, 962, floorY - 65.4, 1.2, 11, 0.6);
+      ctx.fill();
+      // كابلات على الحيطة
+      ctx.fillStyle = 'rgba(8, 6, 12, 0.55)';
+      roundRect(ctx, 380, floorY - 48.4, 26, 1, 0.5);
+      ctx.fill();
+      roundRect(ctx, 1050, floorY - 48.4, 34, 1, 0.5);
+      ctx.fill();
   }
-  function drawTVStand(ctx2, x2, floorY) {
-    px4(ctx2, x2 - 18, floorY - 10, 36, 3, PALETTE2.t);
-    px4(ctx2, x2 - 18, floorY - 7, 36, 1, PALETTE2.u);
-    px4(ctx2, x2 - 15, floorY - 6, 3, 6, PALETTE2.T);
-    px4(ctx2, x2 + 12, floorY - 6, 3, 6, PALETTE2.T);
-    px4(ctx2, x2 - 14, floorY - 10, 12, 2, PALETTE2.T);
-    px4(ctx2, x2 + 2, floorY - 10, 12, 2, PALETTE2.T);
+  function drawTVStand(ctx, x, floorY) {
+      const topG = ctx.createLinearGradient(x - 18, floorY - 10, x - 18, floorY - 6);
+      topG.addColorStop(0, '#8a6142');
+      topG.addColorStop(0.45, '#6d4b30');
+      topG.addColorStop(1, '#33210f');
+      roundRect(ctx, x - 18, floorY - 10.4, 36, 4, 1);
+      ctx.fillStyle = topG;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 226, 190, 0.16)';
+      roundRect(ctx, x - 17, floorY - 10, 34, 0.9, 0.45);
+      ctx.fill();
+      const legG = ctx.createLinearGradient(x - 15, floorY - 6, x - 12, floorY);
+      legG.addColorStop(0, '#5a3c26');
+      legG.addColorStop(1, '#241708');
+      ctx.fillStyle = legG;
+      roundRect(ctx, x - 15, floorY - 6.4, 3, 6.4, 0.8);
+      ctx.fill();
+      roundRect(ctx, x + 12, floorY - 6.4, 3, 6.4, 0.8);
+      ctx.fill();
+      // رف صغير تحت
+      ctx.fillStyle = '#4a3020';
+      roundRect(ctx, x - 14, floorY - 10, 12, 1.8, 0.7);
+      ctx.fill();
+      roundRect(ctx, x + 2, floorY - 10, 12, 1.8, 0.7);
+      ctx.fill();
   }
   function drawTVBody(ctx2, x2, floorY) {
     const bw = 32;
@@ -15102,8 +15339,12 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     ctx2.fillRect(x2 - w2 * 2, y - h2 * 3, w2 * 5, h2 * 7);
     ctx2.globalAlpha = 1;
     ctx2.globalCompositeOperation = "source-over";
-    px4(ctx2, x2, y, w2, h2, color);
-    px4(ctx2, x2, y, w2, Math.max(1, h2 * 0.35), "#ffffff");
+    roundRect(ctx2, x2, y, w2, h2, Math.min(h2, w2) / 2.2);
+    ctx2.fillStyle = color;
+    ctx2.fill();
+    roundRect(ctx2, x2 + 0.4, y + 0.25, w2 - 0.8, Math.max(0.8, h2 * 0.42), Math.min(h2, w2) / 3);
+    ctx2.fillStyle = "#ffffff";
+    ctx2.fill();
   }
   function drawCyber(ctx2, worldW, floorY, H2, byKind, stage) {
     const st3 = stage | 0;
@@ -15117,8 +15358,10 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       const len = 30 + Math.floor(rnd() * 90);
       const sag = 4 + Math.floor(rnd() * 8);
       for (let j = 0; j < len; j += 1) {
-        const yy = 6 + Math.round(Math.sin(j / len * Math.PI) * sag);
-        px4(ctx2, x0 + j, yy, 1, 1, i % 3 === 0 ? "#2a2434" : "#1d1826");
+        const yy = 6 + Math.sin(j / len * Math.PI) * sag;
+        ctx2.fillStyle = i % 3 === 0 ? "#2f2839" : "#211b2b";
+        roundRect(ctx2, x0 + j, yy, 1.5, 0.95, 0.45);
+        ctx2.fill();
       }
     }
     for (let j = 0; j < 60; j += 1) {
@@ -15214,16 +15457,30 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     }
     for (let i = 0; i < 2; i++) {
       const cx = i === 0 ? 590 : 1010;
-      px4(ctx2, cx - 62, 18, 124, 7, "#12101a");
+      const fixG = ctx2.createLinearGradient(0, 17.4, 0, 25.4);
+      fixG.addColorStop(0, "#221d2e");
+      fixG.addColorStop(1, "#0d0a14");
+      roundRect(ctx2, cx - 62, 17.4, 124, 8, 1.8);
+      ctx2.fillStyle = fixG;
+      ctx2.fill();
+      ctx2.fillStyle = "#2a2434";
+      roundRect(ctx2, cx - 66, 16.6, 4, 9.6, 1);
+      ctx2.fill();
+      roundRect(ctx2, cx + 62, 16.6, 4, 9.6, 1);
+      ctx2.fill();
       if (st3 >= 1) {
-        px4(ctx2, cx - 60, 19, 120, 5, "rgba(226, 238, 255, 0.92)");
-        px4(ctx2, cx - 60, 19, 120, 2, "rgba(255, 255, 255, 1)");
-        px4(ctx2, cx - 60, 23, 120, 1, "rgba(180, 210, 255, 0.75)");
+        const tubeG = ctx2.createLinearGradient(0, 19, 0, 24);
+        tubeG.addColorStop(0, "rgba(255, 255, 255, 0.98)");
+        tubeG.addColorStop(0.4, "rgba(230, 242, 255, 0.92)");
+        tubeG.addColorStop(1, "rgba(170, 204, 255, 0.66)");
+        roundRect(ctx2, cx - 60, 19, 120, 4.8, 2.4);
+        ctx2.fillStyle = tubeG;
+        ctx2.fill();
       } else {
-        px4(ctx2, cx - 60, 19, 120, 5, "rgba(70, 76, 96, 0.35)");
+        roundRect(ctx2, cx - 60, 19, 120, 4.8, 2.4);
+        ctx2.fillStyle = "rgba(70, 76, 96, 0.35)";
+        ctx2.fill();
       }
-      px4(ctx2, cx - 66, 17, 4, 9, "#2a2434");
-      px4(ctx2, cx + 62, 17, 4, 9, "#2a2434");
       ctx2.globalCompositeOperation = "lighter";
       const gA = st3 >= 2 ? 0.3 : st3 >= 1 ? 0.22 : 0.03;
       const g = ctx2.createRadialGradient(cx, 22, 6, cx, 22, 78);
@@ -15236,11 +15493,26 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
     if (st3 >= 2) {
       const drX = 700;
       const drY = floorY - 108;
-      px4(ctx2, drX - 5, drY, 10, 4, "#1c1826");
-      px4(ctx2, drX - 5, drY, 10, 1, "#3d3550");
-      px4(ctx2, drX - 8, drY + 1, 3, 1, "#2a2434");
-      px4(ctx2, drX + 5, drY + 1, 3, 1, "#2a2434");
-      px4(ctx2, drX - 1, drY + 4, 3, 2, "rgba(120, 226, 255, 0.9)");
+      const drG = ctx2.createLinearGradient(drX - 5, drY, drX + 5, drY + 4.4);
+      drG.addColorStop(0, "#332c44");
+      drG.addColorStop(1, "#14101d");
+      roundRect(ctx2, drX - 5, drY, 10, 4.4, 2);
+      ctx2.fillStyle = drG;
+      ctx2.fill();
+      ctx2.fillStyle = "rgba(170, 152, 200, 0.30)";
+      roundRect(ctx2, drX - 4, drY + 0.5, 8, 0.9, 0.45);
+      ctx2.fill();
+      ctx2.fillStyle = "#2a2434";
+      roundRect(ctx2, drX - 8.4, drY + 1.2, 3.4, 1.2, 0.6);
+      ctx2.fill();
+      roundRect(ctx2, drX + 5, drY + 1.2, 3.4, 1.2, 0.6);
+      ctx2.fill();
+      const lensG = ctx2.createRadialGradient(drX + 0.5, drY + 4.6, 0.3, drX + 0.5, drY + 4.6, 2);
+      lensG.addColorStop(0, "#e9fbff");
+      lensG.addColorStop(1, "rgba(120, 226, 255, 0.85)");
+      roundRect(ctx2, drX - 1, drY + 4, 3, 2.2, 1.1);
+      ctx2.fillStyle = lensG;
+      ctx2.fill();
       ctx2.globalCompositeOperation = "lighter";
       const dg = ctx2.createLinearGradient(0, drY + 5, 0, drY + 40);
       dg.addColorStop(0, "rgba(120, 226, 255, 0.18)");
@@ -15256,28 +15528,48 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       ctx2.globalCompositeOperation = "source-over";
     }
   }
-  function holoPanel(ctx2, x2, y, w2, h2, opts) {
-    const o = opts || {};
-    const tint = o.tint || "79, 227, 255";
-    ctx2.globalCompositeOperation = "lighter";
-    const g = ctx2.createLinearGradient(x2, y, x2, y + h2);
-    g.addColorStop(0, "rgba(" + tint + ", 0.20)");
-    g.addColorStop(0.5, "rgba(" + tint + ", 0.07)");
-    g.addColorStop(1, "rgba(" + tint + ", 0.16)");
-    ctx2.fillStyle = g;
-    ctx2.fillRect(x2, y, w2, h2);
-    const rows = Math.max(3, Math.floor(h2 / 4));
-    for (let i = 0; i < rows; i++) {
-      const ly = y + 2 + i * 4;
-      const lw = Math.max(2, Math.round(w2 * (0.25 + i * 37 % 60 / 100)));
-      ctx2.fillStyle = "rgba(" + tint + ", " + (0.3 + i % 3 * 0.12).toFixed(2) + ")";
-      ctx2.fillRect(x2 + 2, ly, lw, 1);
-    }
-    ctx2.globalCompositeOperation = "source-over";
-    px4(ctx2, x2, y, w2, 1, "rgba(" + tint + ", 0.75)");
-    px4(ctx2, x2, y + h2 - 1, w2, 1, "rgba(" + tint + ", 0.55)");
-    px4(ctx2, x2, y, 1, h2, "rgba(" + tint + ", 0.45)");
-    px4(ctx2, x2 + w2 - 1, y, 1, h2, "rgba(" + tint + ", 0.45)");
+  function holoPanel(ctx, x, y, w, h, opts) {
+      const o = opts || {};
+      const tint = o.tint || '79, 227, 255';
+      // البانل نفسه: زجاج مضيء بحواف مدورة
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createLinearGradient(x, y, x, y + h);
+      g.addColorStop(0, 'rgba(' + tint + ', 0.22)');
+      g.addColorStop(0.45, 'rgba(' + tint + ', 0.08)');
+      g.addColorStop(1, 'rgba(' + tint + ', 0.17)');
+      roundRect(ctx, x, y, w, h, 1.8);
+      ctx.fillStyle = g;
+      ctx.fill();
+      // خطوط بيانات مدورة
+      const rows = Math.max(3, Math.floor(h / 4));
+      for (let i = 0; i < rows; i++) {
+          const ly = y + 2 + i * 4;
+          const lw = Math.max(2, w * (0.25 + ((i * 37) % 60) / 100));
+          const lg = ctx.createLinearGradient(x + 2, ly, x + 2 + lw, ly);
+          lg.addColorStop(0, 'rgba(' + tint + ', ' + (0.46 + (i % 3) * 0.12).toFixed(2) + ')');
+          lg.addColorStop(1, 'rgba(' + tint + ', ' + (0.16 + (i % 3) * 0.08).toFixed(2) + ')');
+          ctx.fillStyle = lg;
+          roundRect(ctx, x + 2, ly, lw, 1.1, 0.55);
+          ctx.fill();
+      }
+      // لمعان علوي
+      ctx.fillStyle = 'rgba(233, 251, 255, 0.10)';
+      roundRect(ctx, x + 1, y + 0.8, w - 2, 1.4, 0.7);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      // إطار مدور
+      roundRect(ctx, x, y, w, 1, 0.5);
+      ctx.fillStyle = 'rgba(' + tint + ', 0.70)';
+      ctx.fill();
+      roundRect(ctx, x, y + h - 1, w, 1, 0.5);
+      ctx.fillStyle = 'rgba(' + tint + ', 0.50)';
+      ctx.fill();
+      roundRect(ctx, x, y, 1, h, 0.5);
+      ctx.fillStyle = 'rgba(' + tint + ', 0.42)';
+      ctx.fill();
+      roundRect(ctx, x + w - 1, y, 1, h, 0.5);
+      ctx.fillStyle = 'rgba(' + tint + ', 0.42)';
+      ctx.fill();
   }
   function drawFuturistic(ctx2, worldW, floorY, H2, byKind, stage) {
     const st3 = stage | 0;
@@ -15385,57 +15677,117 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
       px4(ctx2, x2, 12, 60, 1, "rgba(79, 227, 255, 0.08)");
     }
   }
-  function drawSurfaceDetail(ctx2, worldW, floorY, H2, stage) {
-    const st3 = stage | 0;
-    const rnd = seeded(613);
-    for (let x2 = 90; x2 < worldW; x2 += 176) {
-      const vx = x2 + Math.floor(rnd() * 24);
-      const vy = floorY - 74 - Math.floor(rnd() * 10);
-      px4(ctx2, vx - 1, vy - 1, 24, 13, "#191320");
-      px4(ctx2, vx, vy, 22, 11, "#221a2c");
-      for (let i = 0; i < 5; i++) px4(ctx2, vx + 2, vy + 1 + i * 2, 18, 1, "rgba(10, 8, 14, 0.75)");
-      px4(ctx2, vx, vy, 22, 1, "rgba(150, 132, 165, 0.18)");
-    }
-    for (let x2 = 150; x2 < worldW; x2 += 232) {
-      const bx = x2 + Math.floor(rnd() * 30);
-      const by = floorY - 52;
-      px4(ctx2, bx, by, 9, 12, "#1c1626");
-      px4(ctx2, bx, by, 9, 1, "rgba(160, 140, 175, 0.22)");
-      px4(ctx2, bx + 2, by + 3, 5, 1, "rgba(79, 227, 255, 0.35)");
-      for (let j = 0; j < 10; j++) {
-        px4(ctx2, bx + 4 + Math.round(Math.sin(j * 0.4) * 2), by + 12 + j, 1, 1, "#120e18");
+  function drawSurfaceDetail(ctx, worldW, floorY, H, stage) {
+      const st = stage | 0;
+      const rnd = seeded(613);
+      // شبكات تهوية متكررة
+      for (let x = 90; x < worldW; x += 176) {
+          const vx = x + Math.floor(rnd() * 24);
+          const vy = floorY - 74 - Math.floor(rnd() * 10);
+          const vG = ctx.createLinearGradient(vx, vy, vx + 22, vy + 11);
+          vG.addColorStop(0, '#2b2236');
+          vG.addColorStop(1, '#171220');
+          roundRect(ctx, vx, vy, 22, 11, 1.4);
+          ctx.fillStyle = vG;
+          ctx.fill();
+          ctx.fillStyle = 'rgba(10, 8, 14, 0.7)';
+          for (let i = 0; i < 5; i++) {
+              roundRect(ctx, vx + 2, vy + 1.4 + i * 1.9, 18, 0.8, 0.4);
+              ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(160, 142, 175, 0.16)';
+          roundRect(ctx, vx + 0.8, vy + 0.6, 20.4, 0.8, 0.4);
+          ctx.fill();
       }
-    }
-    for (let i = 0; i < 26; i++) {
-      const sx2 = Math.floor(rnd() * worldW);
-      const sy2 = floorY - 96 + Math.floor(rnd() * 52);
-      const w2 = 5 + Math.floor(rnd() * 9);
-      const h2 = 4 + Math.floor(rnd() * 7);
-      const tone2 = rnd();
-      const col = tone2 > 0.66 ? "rgba(255, 79, 163, 0.16)" : tone2 > 0.33 ? "rgba(79, 227, 255, 0.14)" : "rgba(240, 196, 106, 0.12)";
-      px4(ctx2, sx2, sy2, w2, h2, col);
-      px4(ctx2, sx2, sy2, w2, 1, "rgba(255, 255, 255, 0.10)");
-    }
-    for (let i = 0; i < 40; i++) {
-      const bx = Math.floor(rnd() * worldW);
-      const by = floorY - 100 + Math.floor(rnd() * 60);
-      const w2 = 6 + Math.floor(rnd() * 22);
-      px4(ctx2, bx, by, w2, 1, "rgba(10, 8, 16, 0.22)");
-      px4(ctx2, bx + 2, by + 1, w2 - 4, 1, "rgba(10, 8, 16, 0.12)");
-    }
-    px4(ctx2, 0, floorY - 46, worldW, 1, "rgba(90, 78, 104, 0.30)");
-    for (let x2 = 0; x2 < worldW; x2 += 34) px4(ctx2, x2, floorY - 47, 2, 3, "rgba(70, 60, 84, 0.55)");
-    for (let i = 0; i < 70; i++) {
-      const fx = Math.floor(rnd() * worldW);
-      const fy2 = floorY + 3 + Math.floor(rnd() * (H2 - floorY - 4));
-      px4(ctx2, fx, fy2, 2 + Math.floor(rnd() * 8), 1, rnd() > 0.5 ? "rgba(12, 9, 16, 0.30)" : "rgba(190, 150, 110, 0.06)");
-    }
-    for (let x2 = 260; x2 < worldW; x2 += 420) {
-      const dx = x2 + Math.floor(rnd() * 40);
-      const dy = floorY + 8 + Math.floor(rnd() * 8);
-      px4(ctx2, dx, dy, 14, 6, "#191219");
-      for (let i = 0; i < 4; i++) px4(ctx2, dx + 2, dy + 1 + i, 10, 1, "rgba(90, 76, 100, 0.35)");
-    }
+      // علب كابلات على الحيطة
+      for (let x = 150; x < worldW; x += 232) {
+          const bx = x + Math.floor(rnd() * 30);
+          const by = floorY - 52;
+          const bG = ctx.createLinearGradient(bx, by, bx + 9, by + 12);
+          bG.addColorStop(0, '#2a2236');
+          bG.addColorStop(1, '#151020');
+          roundRect(ctx, bx, by, 9, 12, 1);
+          ctx.fillStyle = bG;
+          ctx.fill();
+          ctx.fillStyle = 'rgba(170, 150, 185, 0.20)';
+          roundRect(ctx, bx + 0.8, by + 0.6, 7.4, 0.8, 0.4);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(79, 227, 255, 0.35)';
+          roundRect(ctx, bx + 2, by + 3, 5, 0.9, 0.45);
+          ctx.fill();
+          // سلك نازل
+          ctx.fillStyle = '#120e18';
+          for (let j = 0; j < 10; j++) {
+              roundRect(ctx, bx + 4 + Math.sin(j * 0.4) * 2, by + 12 + j, 0.9, 0.9, 0.4);
+              ctx.fill();
+          }
+      }
+      // ستيكرات وبوسترات صغيرة
+      for (let i = 0; i < 26; i++) {
+          const sx2 = Math.floor(rnd() * worldW);
+          const sy2 = floorY - 96 + Math.floor(rnd() * 52);
+          const w = 5 + Math.floor(rnd() * 9);
+          const h = 4 + Math.floor(rnd() * 7);
+          const tone = rnd();
+          const col = tone > 0.66 ? 'rgba(255, 79, 163, 0.16)' : (tone > 0.33 ? 'rgba(79, 227, 255, 0.14)' : 'rgba(240, 196, 106, 0.12)');
+          const sG = ctx.createLinearGradient(sx2, sy2, sx2 + w, sy2 + h);
+          sG.addColorStop(0, col);
+          sG.addColorStop(1, 'rgba(20, 16, 28, 0.18)');
+          roundRect(ctx, sx2, sy2, w, h, Math.min(w, h) * 0.28);
+          ctx.fillStyle = sG;
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+          roundRect(ctx, sx2 + 0.6, sy2 + 0.5, w - 1.2, 0.8, 0.4);
+          ctx.fill();
+      }
+      // بقع رطوبة وشقوق
+      for (let i = 0; i < 40; i++) {
+          const bx = Math.floor(rnd() * worldW);
+          const by = floorY - 100 + Math.floor(rnd() * 60);
+          const w = 6 + Math.floor(rnd() * 22);
+          ctx.fillStyle = 'rgba(10, 8, 16, 0.22)';
+          roundRect(ctx, bx, by, w, 1, 0.5);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(10, 8, 16, 0.12)';
+          roundRect(ctx, bx + 2, by + 1.1, w - 4, 0.9, 0.45);
+          ctx.fill();
+      }
+      // مواسير صغيرة على الوزرة
+      const pipeG = ctx.createLinearGradient(0, floorY - 47, 0, floorY - 44);
+      pipeG.addColorStop(0, 'rgba(120, 106, 136, 0.34)');
+      pipeG.addColorStop(1, 'rgba(58, 48, 70, 0.34)');
+      roundRect(ctx, 0, floorY - 46.4, worldW, 1.4, 0.7);
+      ctx.fillStyle = pipeG;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(70, 60, 84, 0.55)';
+      for (let x = 0; x < worldW; x += 34) {
+          roundRect(ctx, x, floorY - 47.4, 2, 3.4, 0.7);
+          ctx.fill();
+      }
+
+      // الأرض: خربشة، بلاط مخلوع، ومصرف
+      for (let i = 0; i < 70; i++) {
+          const fx = Math.floor(rnd() * worldW);
+          const fy2 = floorY + 3 + Math.floor(rnd() * (H - floorY - 4));
+          ctx.fillStyle = rnd() > 0.5 ? 'rgba(12, 9, 16, 0.28)' : 'rgba(190, 150, 110, 0.06)';
+          roundRect(ctx, fx, fy2, 2 + Math.floor(rnd() * 8), 0.9, 0.45);
+          ctx.fill();
+      }
+      for (let x = 260; x < worldW; x += 420) {
+          const dx = x + Math.floor(rnd() * 40);
+          const dy = floorY + 8 + Math.floor(rnd() * 8);
+          const tG = ctx.createLinearGradient(dx, dy, dx + 14, dy + 6);
+          tG.addColorStop(0, '#1e1720');
+          tG.addColorStop(1, '#0d0910');
+          roundRect(ctx, dx, dy, 14, 6, 1.2);
+          ctx.fillStyle = tG;
+          ctx.fill();
+          ctx.fillStyle = 'rgba(100, 84, 110, 0.30)';
+          for (let i = 0; i < 3; i++) {
+              roundRect(ctx, dx + 2.4, dy + 1.2 + i * 1.4, 9, 0.7, 0.35);
+              ctx.fill();
+          }
+      }
   }
   var ROOM_K = 2;
   function buildRoom(worldW, H2, floorY, props, opts) {
