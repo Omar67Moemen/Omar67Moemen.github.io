@@ -13138,7 +13138,7 @@ function buildCorridor2() {
     ctx2.imageSmoothingEnabled = false;
     return canvas;
   }
-  function blit(ctx2, buffer, view) {
+  function blit(ctx2, buffer, view, zoom, focusX, focusY) {
     ctx2.imageSmoothingEnabled = false;
     const scale = Math.min(view.width / buffer.width, view.height / buffer.height);
     const w2 = Math.round(buffer.width * scale);
@@ -13147,7 +13147,22 @@ function buildCorridor2() {
     const y = Math.round((view.height - h2) / 2);
     ctx2.fillStyle = PALETTE.ink;
     ctx2.fillRect(0, 0, view.width, view.height);
-    ctx2.drawImage(buffer, 0, 0, buffer.width, buffer.height, x2, y, w2, h2);
+    const z = zoom || 1;
+    if (z <= 1.002) {
+      ctx2.drawImage(buffer, 0, 0, buffer.width, buffer.height, x2, y, w2, h2);
+    } else {
+      const cx = focusX == null ? view.width / 2 : focusX;
+      const cy = focusY == null ? view.height * 0.6 : focusY;
+      ctx2.save();
+      ctx2.beginPath();
+      ctx2.rect(0, 0, view.width, view.height);
+      ctx2.clip();
+      ctx2.translate(cx, cy);
+      ctx2.scale(z, z);
+      ctx2.translate(-cx, -cy);
+      ctx2.drawImage(buffer, 0, 0, buffer.width, buffer.height, x2, y, w2, h2);
+      ctx2.restore();
+    }
     return { x: x2, y, width: w2, height: h2, scale };
   }
   function blitSprite(ctx2, sprite, cx, bottomY, flip) {
@@ -16386,9 +16401,23 @@ function buildCorridor2() {
     let tvClock = 0;
     let flash = 0;
     let hallCanvas2 = null, corrCanvas2 = null;
-    let hallT = 0, killT = 0, strikeIdx = 0, walkHitIdx = 0, wallT = 0, escT = 0;
-    let blood2 = [], pool2 = 0, flash2 = 0, wHit = 0, salemStrike = 0;
-    let lookT = 0, frozenT = 0, qteT = 0, qteFails = 0, qteSide = 1, qteResolve = 0, mash = 0;
+    let hallT = 0, killT = 0, strikeIdx = 0, walkHitIdx = 0, wallT = 0, escT = 0, escDodges = 0;
+    let blood2 = [], pool2 = 0, flash2 = 0, wHit = 0, salemStrike = 0, cut = 0, darkNow = 0, camZoom = 1, camT = 0, qteSwingT = 0, qteDodge = 0, qteBaseX = 0;
+    let lookT = 0, frozenT = 0, qteT = 0, qteFails = 0, qteSide = 1, qteResolve = 0, mash = 0, qteAgain = false;
+    const QTE_ZONES = [
+      { x: 0.26, y: 0.44 }, { x: 0.5, y: 0.42 }, { x: 0.74, y: 0.46 },
+      { x: 0.3, y: 0.6 }, { x: 0.52, y: 0.58 }, { x: 0.72, y: 0.62 },
+      { x: 0.34, y: 0.72 }, { x: 0.6, y: 0.7 }
+    ];
+    let qtePos = { x: 0.5, y: 0.6 }, qteZoneLast = -1;
+    function pickQtePos() {
+      let i2 = qteZoneLast;
+      for (let tries = 0; tries < 12 && i2 === qteZoneLast; tries++) {
+        i2 = Math.floor(Math.random() * QTE_ZONES.length);
+      }
+      qteZoneLast = i2;
+      qtePos = { x: QTE_ZONES[i2].x, y: QTE_ZONES[i2].y };
+    }
     let elevT = 0, elevDoor = 0, figureT = 0, arthurInside = 0, endT = 0, endKnock = false;
     let legT = 0, legDrop = 0, legHit = false;
     let qteChain = "main", escQte = false, qteWorld = "hall", corrQte = false, deadT = 0;
@@ -16435,6 +16464,10 @@ function buildCorridor2() {
         if (b.life <= 0) blood2.splice(i2, 1);
       }
     }
+    function heartSpeed() {
+      const lost = Math.max(0, Math.min(t.hp, t.hp - arthur.hp));
+      return Math.max(0.55, 1 - lost * 0.15);
+    }
     function qteSucceed() {
       qteResolve = 0.9;
       flash2 = 1;
@@ -16447,14 +16480,19 @@ function buildCorridor2() {
       arthur.hurt = 0.4;
       shake = 1.1;
       flash2 = 1;
+      cut = 1;
       sound("hit");
+      if (typeof window !== "undefined") { window.__log = window.__log || []; window.__log.push("FAIL hp=" + arthur.hp + " ms=" + Math.round(performance.now())); }
       qteResolve = 0.85;
+      qteAgain = true;
       if (arthur.hp <= 0) {
         qteResolve = 0;
+        qteAgain = false;
         go2("dead");
       }
     }
     function retryEscape() {
+      if (typeof window !== "undefined") { window.__log = window.__log || []; window.__log.push("RETRY ms=" + Math.round(performance.now())); }
       arthur.hp = t.hp;
       arthur.down = false;
       arthur.hurt = 0;
@@ -16462,6 +16500,7 @@ function buildCorridor2() {
       dripT = 0;
       drips2.length = 0;
       escQte = false;
+      escDodges = 0;
       qteChain = "main";
       qteWorld = "hall";
       fade = 0;
@@ -16473,6 +16512,8 @@ function buildCorridor2() {
       if (qteChain === "esc") {
         qteChain = "main";
         qteWorld = "hall";
+        escQte = false;
+        escT = 0;
         go2("escape");
         return;
       }
@@ -16498,14 +16539,12 @@ function buildCorridor2() {
       }
       if (stage !== "qte1" && stage !== "qte2" && stage !== "qte3") return;
       if (qteResolve > 0) return;
-      if (stage === "qte1") {
-        qteSucceed();
-        return;
-      }
-      if (stage === "qte2") {
-        const fx2 = pos && typeof pos.fx === "number" ? pos.fx : qteSide > 0 ? 0.75 : 0.25;
-        const ok = qteSide > 0 ? fx2 > 0.5 : fx2 < 0.5;
-        if (ok) qteSucceed();
+      if (stage === "qte1" || stage === "qte2") {
+        const fx2 = pos && typeof pos.fx === "number" ? pos.fx : 0.5;
+        const fy2 = pos && typeof pos.fy === "number" ? pos.fy : qtePos.y;
+        const near = Math.abs(fx2 - qtePos.x) < 0.19 && Math.abs(fy2 - qtePos.y) < 0.22;
+        if (typeof window !== "undefined") { window.__log = window.__log || []; window.__log.push((near ? "TAPOK " : "TAPMISS ") + "fx=" + fx2.toFixed(2) + " fy=" + fy2.toFixed(2) + " px=" + qtePos.x.toFixed(2) + " py=" + qtePos.y.toFixed(2) + " st=" + stage); }
+        if (near) qteSucceed();
         else qteFail();
         return;
       }
@@ -16872,6 +16911,7 @@ function buildCorridor2() {
       }
       if (next === "qte1" || next === "qte2" || next === "qte3") {
         qteT = 0;
+        pickQtePos();
         qteResolve = 0;
         qteFails = 0;
         mash = 0;
@@ -17065,6 +17105,12 @@ function buildCorridor2() {
       if (salemStrike > 0) salemStrike = Math.max(0, salemStrike - dt3 * 3.4);
       if (wHit > 0) wHit = Math.max(0, wHit - dt3 * 3.8);
       if (flash2 > 0) flash2 = Math.max(0, flash2 - dt3 * 6);
+      if (cut > 0) cut = Math.max(0, cut - dt3 * 7.5);
+      camT += dt3;
+      const zoomWant = (stage === "qte1" || stage === "qte2" || stage === "qte3") ? 1.75 : 1;
+      const zoomRate = zoomWant > camZoom ? 7.5 : 4.2;
+      camZoom += (zoomWant - camZoom) * Math.min(1, dt3 * zoomRate);
+      darkNow += (((t.hp - Math.max(0, Math.min(t.hp, arthur.hp))) * 0.22) - darkNow) * Math.min(1, dt3 * 9);
       if (dialogue && dialogue.active) {
         dialogue.update(dt3);
         arthur.moving = false;
@@ -17207,7 +17253,7 @@ function buildCorridor2() {
           if (input.left) axis -= 1;
           if (input.right) axis += 1;
         }
-        moveArthur(dt3, axis > 0 ? 1 : 0, t.runSpeed, 30);
+        moveArthur(dt3, axis > 0 ? 1 : 0, t.runSpeed * heartSpeed(), 30);
         salem.x += (arthur.x - 120 - salem.x) * Math.min(1, dt3 * 0.7);
         salem.facing = 1;
         salem.moving = true;
@@ -17231,11 +17277,35 @@ function buildCorridor2() {
           salem.x += (arthur.x + 56 - salem.x) * Math.min(1, dt3 * 1.6);
           salem.facing = -1;
         }
+        qteSwingT += dt3;
+        if (qteSwingT > 0.62) {
+          qteSwingT = 0;
+          salemStrike = 1;
+          qteDodge = 0.26;
+          qteBaseX = arthur.x;
+          sound("strike");
+        }
+        if (qteDodge > 0) {
+          qteDodge -= dt3;
+          const pr = Math.min(1, Math.max(0, 1 - qteDodge / 0.26));
+          arthur.x = qteBaseX - Math.sin(Math.PI * pr) * 17;
+          arthur.moving = true;
+          arthur.facing = 1;
+          if (qteDodge <= 0) arthur.x = qteBaseX;
+        } else {
+          arthur.moving = false;
+        }
         salem.moving = false;
         if (arthur.hp <= 0) arthur.hurt = Math.max(arthur.hurt, 0.12);
         if (qteResolve > 0) {
           qteResolve -= dt3;
-          if (qteResolve <= 0) qteNext();
+          if (qteResolve <= 0) {
+            if (qteAgain) {
+              qteAgain = false;
+              const againStage = stage;
+              go2(againStage);
+            } else qteNext();
+          }
         } else if (stage === "qte3") {
           mash = Math.max(0, mash - dt3 * 2.2);
           if (qteT >= QTE_MASH) qteFail();
@@ -17244,8 +17314,15 @@ function buildCorridor2() {
         }
       }
       if (stage === "dead") {
+        if (typeof window !== "undefined" && !window.__deadFlag) { window.__deadFlag = 1; window.__log = window.__log || []; window.__log.push("DEAD ms=" + Math.round(performance.now())); }
         deadT += dt3;
         arthur.moving = false;
+      }
+      if (typeof window !== "undefined") window.__frames = (window.__frames || 0) + 1;
+      if (typeof document !== "undefined" && /pdbg=1/.test(location.search)) {
+        let dv = document.getElementById("pdbg");
+        if (!dv) { dv = document.createElement("div"); dv.id = "pdbg"; dv.style.cssText = "position:fixed;left:6px;top:210px;z-index:99999;color:#0f0;background:#000;font:13px monospace;padding:4px"; document.body.appendChild(dv); }
+        dv.textContent = "frames=" + window.__frames + " wpilot=" + window.__pilot + " pilot=" + pilot + " stage=" + stage + " np=" + (nearProp && nearProp.id) + " x=" + Math.round(arthur.x) + " hp=" + arthur.hp + " cut=" + cut.toFixed(2) + " dark=" + darkNow.toFixed(2) + " qT=" + qteT.toFixed(2) + " mash=" + mash.toFixed(1) + " need=" + QTE_MASH_NEED + " lim=" + QTE_MASH + " ring=" + QTE_RING;
       }
       if (pilot || (typeof window !== "undefined" && window.__pilot)) {
         pilot = true;
@@ -17253,14 +17330,17 @@ function buildCorridor2() {
         if (dialogue && dialogue.active && pilotT > 0.7) {
           dialogue.advance();
           pilotT = 0;
-        } else if (stage === "explore" && nearProp && pilotT > 0.9) {
-          interact(nearProp);
+        } else if (stage === "explore" && pilotT > 0.9) {
+          if (nearProp) interact(nearProp);
+          else go2("william-enters");
           pilotT = 0;
         }
-        if (stage === "runwall") input.right = true;
-        if ((stage === "qte1" || stage === "qte2") && qteResolve <= 0 && qteT > 0.6) qteTap({ fx: qteSide > 0 ? 0.8 : 0.2 });
-        if (stage === "qte3" && qteResolve <= 0 && Math.floor(qteT * 9) !== Math.floor((qteT - dt3) * 9)) qteTap(null);
-        if (stage === "elevator" && elevT > 0.5 && elevDoor <= 0) qteTap(null);
+        if (stage === "runwall" || stage === "hall" || stage === "escape") input.right = true;
+        if (stage === "dead") window.__pdeath = true;
+        const skipTap = (/pmiss=1/.test(location.search) && !window.__pdeath) || /pmiss=2/.test(location.search);
+        if (!skipTap && (stage === "qte1" || stage === "qte2") && qteResolve <= 0 && qteT > 0.6) qteTap({ fx: qtePos.x, fy: qtePos.y });
+        if (!skipTap && stage === "qte3" && qteResolve <= 0) qteTap(null);
+        if (!skipTap && stage === "elevator" && elevT > 0.5 && elevDoor <= 0) qteTap(null);
         if (stage === "dead" && deadT > 1.1) retryEscape();
       }
       if (stage === "leg") {
@@ -17284,12 +17364,13 @@ function buildCorridor2() {
       }
       if (stage === "escape") {
         escT += dt3;
-        if (!escQte && escT > 0.65) {
+        if (!escQte && escT > 1.75 && escDodges < 4) {
           escQte = true;
+          escDodges += 1;
           qteChain = "esc";
           go2("qte1");
         }
-        moveArthur(dt3, -1, t.runSpeed * 0.92, 30);
+        moveArthur(dt3, -1, t.runSpeed * 0.92 * heartSpeed(), 30);
         salem.x = arthur.x + 58;
         salem.facing = -1;
         salem.moving = true;
@@ -18207,8 +18288,8 @@ function buildCorridor2() {
       ctx2.textBaseline = "middle";
       if (stage === "qte1") {
         const t01 = qteResolve > 0 ? 1 : Math.min(1, qteT / QTE_RING);
-        const cx = w / 2;
-        const cy = h * 0.7;
+        const cx = w * qtePos.x;
+        const cy = h * qtePos.y;
         const r0 = 62 * scale;
         const r1 = 24 * scale;
         const rr3 = r0 + (r1 - r0) * t01;
@@ -18232,8 +18313,8 @@ function buildCorridor2() {
         ctx2.fillText("دوس لما الحلقة توصل", cx, cy + r0 + 20 * scale);
       } else if (stage === "qte2") {
         const t01 = qteResolve > 0 ? 1 : Math.min(1, qteT / QTE_THROW);
-        const cx = qteSide > 0 ? w * 0.68 : w * 0.32;
-        const cy = h * 0.6;
+        const cx = w * qtePos.x;
+        const cy = h * qtePos.y;
         const r = (30 + 6 * Math.sin(qteT * 10)) * scale;
         ctx2.beginPath();
         ctx2.arc(cx, cy, r, 0, Math.PI * 2);
@@ -18245,19 +18326,19 @@ function buildCorridor2() {
         ctx2.fillStyle = "#eafcff";
         ctx2.font = "700 " + Math.round(13 * scale) + "px system-ui, sans-serif";
         ctx2.fillText("دوس هنا", cx, cy);
-        const fromX = w * 0.42;
-        const toX = qteSide > 0 ? w * 0.86 : w * 0.14;
+        const fromX = w * 0.5;
+        const toX = cx;
         const px3 = fromX + (toX - fromX) * t01;
-        const py3 = h * 0.42 + t01 * h * 0.14;
+        const py3 = h * 0.34 + t01 * (cy - h * 0.34);
         ctx2.fillStyle = "#2a3b48";
         ctx2.fillRect(px3 - 14 * scale, py3 - 10 * scale, 28 * scale, 20 * scale);
         ctx2.fillStyle = "#0d141c";
         ctx2.fillRect(px3 - 11 * scale, py3 - 7 * scale, 22 * scale, 14 * scale);
       } else if (stage === "qte3") {
-        const bw = w * 0.58;
+        const bw = w * 0.5;
         const bh = 14 * scale;
-        const bx = (w - bw) / 2;
-        const by = h * 0.74;
+        const bx = Math.max(16, Math.min(w - bw - 16, w * qtePos.x - bw / 2));
+        const by = h * qtePos.y;
         ctx2.fillStyle = "rgba(8, 12, 18, 0.7)";
         ctx2.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
         const fill = Math.min(1, mash / QTE_MASH_NEED);
@@ -18268,7 +18349,7 @@ function buildCorridor2() {
         ctx2.strokeRect(bx, by, bw, bh);
         ctx2.fillStyle = "#ffe9c2";
         ctx2.font = "700 " + Math.round(13 * scale) + "px system-ui, sans-serif";
-        ctx2.fillText("دوس بسرعة عشان تتخلص منه", w / 2, by - 16 * scale);
+        ctx2.fillText("دوس بسرعة عشان تتخلص منه", bx + bw / 2, by - 16 * scale);
       } else if (stage === "dead") {
         if (deadT > 0.9) {
           ctx2.fillStyle = "rgba(240, 245, 255, 0.92)";
@@ -18297,7 +18378,17 @@ function buildCorridor2() {
       }
       drawWorld(bctx, buf2.width, buf2.height);
       bctx.restore();
-      const info = blit(ctx2, buf2, view);
+      const _bs = Math.min(view.width / buf2.width, view.height / buf2.height);
+      const _bw = Math.round(buf2.width * _bs);
+      const _bx = Math.round((view.width - _bw) / 2);
+      const _drift = Math.max(0, camZoom - 1) * 1.6;
+      const focusX = _bx + (arthur.x - camX) * _bs + Math.sin(camT * 3.3) * _drift;
+      const focusY = view.height * 0.6 + Math.cos(camT * 2.1) * _drift * 0.6;
+      const info = blit(ctx2, buf2, view, camZoom, focusX, focusY);
+      if (darkNow > 0.01) {
+        ctx2.fillStyle = "rgba(4, 3, 8, " + Math.min(0.82, darkNow).toFixed(3) + ")";
+        ctx2.fillRect(0, 0, view.width, view.height);
+      }
       if (!inCorridor()) drawHearts(ctx2, view, arthur.hp, t.hp, Math.max(2, Math.round(info.scale * 0.9)));
       if (R3.sleep === 0) drawPrompt(ctx2, view);
       if (R3.book === 2) {
@@ -18349,8 +18440,15 @@ function buildCorridor2() {
         ctx2.fillStyle = "rgba(6, 5, 9, " + fade + ")";
         ctx2.fillRect(0, 0, view.width, view.height);
       }
+      if (cut > 0.02) {
+        ctx2.fillStyle = "rgba(0, 0, 0, " + Math.min(1, cut * 3).toFixed(3) + ")";
+        ctx2.fillRect(0, 0, view.width, view.height);
+      }
     }
     return {
+      dialogueOn() {
+        return !!(dialogue && dialogue.active);
+      },
       start() {
         arthur.x = 1e3;
         arthur.facing = 1;
@@ -19143,11 +19241,38 @@ function buildCorridor2() {
       if (slot2 > 0) scene.setRoomStage(slot2, true);
       savedStage.current = slot2;
       setRoomStageUi(slot2);
+      const TICKMODE = typeof location !== "undefined" && /tick=1/.test(location.search);
+      const RAF = function(cb) {
+        if (TICKMODE) return setTimeout(function() { cb(performance.now()); }, 16);
+        return requestAnimationFrame(cb);
+      };
+      const CAF = function(h) {
+        if (TICKMODE) { clearTimeout(h); return; }
+        cancelAnimationFrame(h);
+      };
       function frame(now) {
+        try { frameBody(now); } catch (e) {
+          if (typeof window !== "undefined") window.__err = String(e && e.stack || e);
+          raf = requestAnimationFrame(frame);
+        }
+      }
+      function frameBody(now) {
         const dt3 = Math.min(0.05, (now - last) / 1e3);
         last = now;
         if (started.current && screenRef.current === "play") {
-          scene.update(dt3);
+          try {
+            if (typeof window !== "undefined" && window.__pilot) {
+              window.__ptap = (window.__ptap || 0) + dt3;
+              if (window.__ptap > 0.5) {
+                window.__ptap = 0;
+                try { if (scene.dialogueOn && scene.dialogueOn() && scene.advance) scene.advance(); } catch (e2) {}
+              }
+            }
+            scene.update(dt3);
+          } catch (e) {
+            if (typeof window !== "undefined") window.__err = String(e && e.stack || e);
+            throw e;
+          }
           const st3 = scene.stage;
           if (st3 !== stageWas) {
             stageWas = st3;
@@ -19183,9 +19308,9 @@ function buildCorridor2() {
           }
         }
         scene.draw(ctx2, view);
-        raf = requestAnimationFrame(frame);
+        raf = RAF(frame);
       }
-      raf = requestAnimationFrame(frame);
+      raf = RAF(frame);
       function down(e2) {
         if (e2.key === "ArrowLeft" || e2.key === "a") {
           input.left = true;
@@ -19209,7 +19334,7 @@ function buildCorridor2() {
       window.addEventListener("keydown", down);
       window.addEventListener("keyup", up);
       return function() {
-        cancelAnimationFrame(raf);
+        CAF(raf);
         window.removeEventListener("resize", fit);
         window.removeEventListener("keydown", down);
         window.removeEventListener("keyup", up);
